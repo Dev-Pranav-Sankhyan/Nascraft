@@ -29,7 +29,7 @@ public class SqliteDatabase extends BaseDatabase {
 
         config.setMaximumPoolSize(1);
         config.setConnectionTimeout(30_000);
-        config.setPoolName("Nascraft-SQLite");
+        config.setPoolName("ArtemisMarket-SQLite");
     }
 
     @Override

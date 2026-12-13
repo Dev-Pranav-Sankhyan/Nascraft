@@ -1,1 +1,1 @@
-rootProject.name = "Nascraft"
+rootProject.name = "ArtemisMarket"

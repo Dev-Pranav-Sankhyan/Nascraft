@@ -35,7 +35,7 @@ public class PropertiesEditorInvListener implements Listener {
     @EventHandler
     public void onClickInventory(InventoryClickEvent event) {
 
-        if (!event.getWhoClicked().hasPermission("nascraft.admin")) return;
+        if (!event.getWhoClicked().hasPermission("artemismarket.admin")) return;
 
         if (event.getView().getTopInventory().getSize() != 54 || !event.getView().getTitle().equals("§8§lAdmin view: Properties"))
             return;

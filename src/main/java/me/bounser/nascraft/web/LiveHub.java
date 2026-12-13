@@ -28,7 +28,7 @@ public final class LiveHub {
         this.log = log;
         this.maxClients = maxClients;
         this.scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "Nascraft-Web-Live");
+            Thread t = new Thread(r, "ArtemisMarket-Web-Live");
             t.setDaemon(true);
             return t;
         });

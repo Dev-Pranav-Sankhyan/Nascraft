@@ -73,7 +73,7 @@ tasks {
 
     shadowJar {
         archiveClassifier.set("")
-        archiveBaseName.set("Nascraft")
+        archiveBaseName.set("ArtemisMarket")
 
         dependencies {
             exclude(dependency("org.xerial:sqlite-jdbc:.*"))

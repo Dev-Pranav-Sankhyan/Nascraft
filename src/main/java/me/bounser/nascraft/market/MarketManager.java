@@ -24,7 +24,7 @@ import java.util.logging.Logger;
 
 public class MarketManager {
 
-    private static final Logger LOGGER = Logger.getLogger("Nascraft");
+    private static final Logger LOGGER = Logger.getLogger("ArtemisMarket");
 
     /** Item list that invalidates the cached parent view on any structural change. */
     private final class TrackedItemList extends ArrayList<Item> {

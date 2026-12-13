@@ -1,6 +1,6 @@
-# Nascraft items.yml - ${project.version}
+# Artemis Market items.yml - ${project.version}
 
-# You can edit this file manually or using /nascraft editmarket
+# You can edit this file manually or using /artemismarket edit
 items:
   # Identifier (Material, in most cases) of the item.
   stone:

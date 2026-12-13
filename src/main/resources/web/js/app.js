@@ -260,5 +260,5 @@ async function boot() {
 
 boot().catch(e => {
   mount(document.getElementById('view'), h('section', { class: 'page narrow' },
-    h('h1', null, 'Nascraft'), h('p', null, `The market couldn't load (${e.code || e.message}). Refresh to try again.`)));
+    h('h1', null, 'Artemis Market'), h('p', null, `The market couldn't load (${e.code || e.message}). Refresh to try again.`)));
 });

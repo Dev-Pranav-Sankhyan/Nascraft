@@ -151,7 +151,7 @@ public final class EconomySettings {
         maxTaxScale = c.getDouble("treasury.automatic-stabilizers.max-tax-scale", 1.5);
         stabilizerSmoothing = clamp01(c.getDouble("treasury.automatic-stabilizers.smoothing", 0.8));
         ubiEnabled = c.getBoolean("treasury.ubi.enabled", false);
-        ubiPermission = c.getString("treasury.ubi.permission", "nascraft.economy.ubi");
+        ubiPermission = c.getString("treasury.ubi.permission", "artemismarket.economy.ubi");
         ubiMinOnline = Math.max(1, c.getInt("treasury.ubi.min-online", 1));
         ubiIntervalMinutes = Math.max(5, c.getInt("treasury.ubi.interval-minutes", 60));
         ubiShareOfSurplus = clamp01(c.getDouble("treasury.ubi.share-of-surplus", 0.1));

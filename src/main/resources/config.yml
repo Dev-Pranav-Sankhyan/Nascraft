@@ -1,4 +1,4 @@
-# Nascraft config.yml - ${project.version}
+# Artemis Market config.yml - ${project.version}
 
 # Language file to use. Available: en_US es_ES it_IT de_DE pt_BR
 language: 'en_US'
@@ -17,7 +17,7 @@ database:
   mysql:
     host: 'localhost'
     port: 3306
-    database: 'nascraft'
+    database: 'artemismarket'
     user: 'root'
     password: ''
 
@@ -139,13 +139,13 @@ market-control:
     # activated, the item goes in price as if you bought 1 + 1 * 100% = 2 items.
     take-into-account-taxes: false
 
-  # Do players need the permission "nascraft.market" to operate directly with commands?
+  # Do players need the permission "artemismarket.market" to operate directly with commands?
   market-permission: true
 
 commands:
-  nascraft:
+  artemismarket:
     enabled: true
-    alias: 'nas'
+    alias: 'am'
   market:
     enabled: true
     alias: 'shop'
@@ -173,7 +173,7 @@ commands:
   sellhand:
     enabled: true
     alias: 'nsellhand'
-  # Economy overview (/economy). Admin subcommands need nascraft.economy.admin.
+  # Economy overview (/economy). Admin subcommands need artemismarket.economy.admin.
   # The engine itself is configured in economy.yml.
   economy:
     enabled: true
@@ -301,7 +301,7 @@ website:
 
   # ─── Look & feel ─────────────────────────────────────────────────────────
   # Browser title and header wordmark.
-  title: "Nascraft Market"
+  title: "Artemis Market"
   # Accent colour (hex). Restyles the whole web UI, both Regular and Pro modes.
   accent: "#6E56CF"
   # Default experience when a user first arrives: regular | pro
@@ -317,10 +317,10 @@ website:
   default-language: "en"
   # Languages offered in the language picker. Empty = all bundled ones.
   # To add your own, turn on custom-assets, copy web/locales/en.json to
-  # plugins/Nascraft/web/locales/<code>.json (e.g. pl.json), translate it and
+  # plugins/ArtemisMarket/web/locales/<code>.json (e.g. pl.json), translate it and
   # list the code here. Codes without a locale file are left out.
   languages: []
-  # Serve files from plugins/Nascraft/web/ before the bundled ones, so you can
+  # Serve files from plugins/ArtemisMarket/web/ before the bundled ones, so you can
   # restyle or translate the site without rebuilding the plugin. Default: false.
   custom-assets: false
 
@@ -472,7 +472,7 @@ sell-wands:
       # If you don't set any of these, the wand can be used without limits. (See "PERMANENT WAND").
       uses: 10
       # Permission to use this specific wand. If not defined, no permission will be required.
-      permission: 'nascraft.wand.basic'
+      permission: 'artemismarket.wand.basic'
 
     permanent:
       material: 'blaze_rod'
@@ -492,7 +492,7 @@ sell-wands:
         - 'vault'
       # Set a minimum cooldown between uses in seconds.
       cooldown: 300 # 300/60 = 5 min of cooldown.
-      permission: 'nascraft.wand.advanced'
+      permission: 'artemismarket.wand.advanced'
 
     millionaire:
       material: 'blaze_rod'
@@ -510,7 +510,7 @@ sell-wands:
       # With this wand you can sell a maximum of 1.000.000$ (Including the multiplier) worth of items.
       max-profit: 1000000
       multiplier: 1.5
-      permission: 'nascraft.wand.millonaire'
+      permission: 'artemismarket.wand.millonaire'
       # Change which click will be used to each action. Use 'none' to disable.
       # By default: sell: left estimate: right
       sell: 'right'

@@ -64,7 +64,7 @@ public final class ItemTextureProvider {
             } finally {
                 READY.countDown();
             }
-        }, "nascraft-jar-dl");
+        }, "artemismarket-jar-dl");
         t.setDaemon(true);
         t.start();
     }

@@ -43,22 +43,22 @@ public class NascraftCommand extends Command {
 
     public NascraftCommand() {
         super(
-                "nascraft",
-                new String[]{Config.getInstance().getCommandAlias("nascraft")},
+                "artemismarket",
+                new String[]{Config.getInstance().getCommandAlias("artemismarket")},
                 "Admin command",
-                "nascraft.admin"
+                "artemismarket.admin"
                 );
     }
 
     @Override
     public void execute(CommandSender sender, String[] args) {
 
-        if (sender instanceof Player && !sender.hasPermission("nascraft.admin")) {
+        if (sender instanceof Player && !sender.hasPermission("artemismarket.admin")) {
             Lang.get().message((Player) sender, Message.NO_PERMISSION);
             return;
         }
 
-        String syntaxError = ChatColor.DARK_PURPLE + "[NC] " +ChatColor.RED + "Wrong syntax. Available arguments: \n";
+        String syntaxError = ChatColor.DARK_PURPLE + "[AM] " +ChatColor.RED + "Wrong syntax. Available arguments: \n";
 
         for (String argument : arguments.subList(0, arguments.size()-2))
             syntaxError += argument + " | ";
@@ -74,18 +74,18 @@ public class NascraftCommand extends Command {
 
             case "save":
                 DatabaseManager.get().getDatabase().saveEverything();
-                sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Data saved.");
+                sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Data saved.");
                 break;
 
             case "logs":
 
                 if (args.length != 2) {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " +ChatColor.RED + "Wrong syntax. Available arguments for /nascraft logs: global, <item>, <player nick or uuid>");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " +ChatColor.RED + "Wrong syntax. Available arguments for /artemismarket logs: global, <item>, <player nick or uuid>");
                     return;
                 }
 
                 if (!(sender instanceof Player)) {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " +ChatColor.RED + "That command can only be used in-game.");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " +ChatColor.RED + "That command can only be used in-game.");
                     return;
                 }
 
@@ -118,7 +118,7 @@ public class NascraftCommand extends Command {
                                 break;
                             }
 
-                            sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " +ChatColor.RED + "Argument not identified.");
+                            sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " +ChatColor.RED + "Argument not identified.");
                             return;
                         } else {
 
@@ -147,23 +147,23 @@ public class NascraftCommand extends Command {
             case "stop":
                 if(MarketManager.getInstance().getActive()) {
                     MarketManager.getInstance().stop();
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Shop stopped. Resume it with /nascraft resume.");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Shop stopped. Resume it with /artemismarket resume.");
                 } else {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Shop is already stopped!");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Shop is already stopped!");
                 }
                 break;
 
             case "resume":
                 if(!MarketManager.getInstance().getActive()) {
                     MarketManager.getInstance().resume();
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Shop resumed.");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Shop resumed.");
                 } else {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Shop is already active!");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Shop is already active!");
                 }
                 break;
 
             case "reload":
-                sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Reloading...");
+                sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Reloading...");
 
                 Config.getInstance().reload();
 
@@ -172,9 +172,9 @@ public class NascraftCommand extends Command {
                 if (me.bounser.nascraft.economy.EconomyEngine.get() != null)
                     me.bounser.nascraft.economy.EconomyEngine.get().reload();
 
-                sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Lang reloaded. Using: " + Config.getInstance().getSelectedLanguage());
+                sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Lang reloaded. Using: " + Config.getInstance().getSelectedLanguage());
 
-                sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.GRAY + "Reloaded! " +
+                sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.GRAY + "Reloaded! " +
                         MarketManager.getInstance().getAllItems().size() + " items (" +
                         MarketManager.getInstance().getAllParentItems().size() + " parents and " + (MarketManager.getInstance().getAllItems().size() - MarketManager.getInstance().getAllParentItems().size()) +
                         " childs) within " + Config.getInstance().getCategories().size() + " categories.");
@@ -190,19 +190,19 @@ public class NascraftCommand extends Command {
             case "forgivedebt":
 
                 if (args.length != 3) {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.RED  + "Wrong usage. /nascraft forgivedebt <player name> <all/amount>");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.RED  + "Wrong usage. /artemismarket forgivedebt <player name> <all/amount>");
                     break;
                 }
 
                 Player player = Bukkit.getPlayer(args[1]);
 
                 if (player == null) {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.RED  + "Player not found");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.RED  + "Player not found");
                     break;
                 }
 
                 if (args[2] == null || args[2].isEmpty()) {
-                    sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.RED  + "Invalid amount");
+                    sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.RED  + "Invalid amount");
                     break;
                 }
 
@@ -215,7 +215,7 @@ public class NascraftCommand extends Command {
                     if (args[2].equalsIgnoreCase("all")) {
                         debt = playerDebt;
                     } else {
-                        sender.sendMessage(ChatColor.DARK_PURPLE + "[NC] " + ChatColor.RED  + "Invalid amount");
+                        sender.sendMessage(ChatColor.DARK_PURPLE + "[AM] " + ChatColor.RED  + "Invalid amount");
                     }
                 }
 
@@ -238,10 +238,10 @@ public class NascraftCommand extends Command {
 
     private void handleMigrate(CommandSender sender, String[] args) {
 
-        String prefix = ChatColor.DARK_PURPLE + "[NC] ";
+        String prefix = ChatColor.DARK_PURPLE + "[AM] ";
 
         if (args.length != 2 || !args[1].equalsIgnoreCase("mysql")) {
-            sender.sendMessage(prefix + ChatColor.RED + "Usage: /nascraft migrate mysql - copies the current SQLite database into the MySQL configured in config.yml.");
+            sender.sendMessage(prefix + ChatColor.RED + "Usage: /artemismarket migrate mysql - copies the current SQLite database into the MySQL configured in config.yml.");
             return;
         }
 
@@ -251,7 +251,7 @@ public class NascraftCommand extends Command {
             return;
         }
 
-        sender.sendMessage(prefix + ChatColor.GRAY + "Migrating SQLite -> MySQL in the background. Tip: run /nascraft stop first for a clean copy. Watch the console for progress.");
+        sender.sendMessage(prefix + ChatColor.GRAY + "Migrating SQLite -> MySQL in the background. Tip: run /artemismarket stop first for a clean copy. Watch the console for progress.");
 
         final BaseDatabase source = (BaseDatabase) current;
         FoliaScheduler.runAsync(Nascraft.getInstance(), () -> {

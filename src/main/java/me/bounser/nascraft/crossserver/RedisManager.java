@@ -17,10 +17,10 @@ import java.util.logging.Logger;
  */
 public final class RedisManager {
 
-    private static final String CHANNEL = "nascraft:asset_update";
-    private static final String VERSION_KEY_PREFIX = "nascraft:version:";
+    private static final String CHANNEL = "artemismarket:asset_update";
+    private static final String VERSION_KEY_PREFIX = "artemismarket:version:";
 
-    private static final String LEASE_KEY = "nascraft:primary";
+    private static final String LEASE_KEY = "artemismarket:primary";
     private static final long LEASE_TTL_MS = 30_000L;
     private static final long HEARTBEAT_MS = 10_000L;
 
@@ -168,7 +168,7 @@ public final class RedisManager {
     public boolean isElectedPrimary() { return electedPrimary; }
 
     private void startElection() {
-        electionThread = Thread.ofVirtual().name("nascraft-redis-election").start(() -> {
+        electionThread = Thread.ofVirtual().name("artemismarket-redis-election").start(() -> {
             while (!Thread.currentThread().isInterrupted()) {
                 try {
                     boolean primary = tryAcquireOrRefreshLease();
@@ -218,7 +218,7 @@ public final class RedisManager {
 
     private void startSubscriber() {
         subscriberThread = Thread.ofVirtual()
-                .name("nascraft-redis-subscriber")
+                .name("artemismarket-redis-subscriber")
                 .start(this::subscribeLoop);
     }
 

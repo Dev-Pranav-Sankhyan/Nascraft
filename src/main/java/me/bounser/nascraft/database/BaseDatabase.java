@@ -62,7 +62,7 @@ public abstract class BaseDatabase implements Database {
         createTables();
 
         writer = Executors.newSingleThreadExecutor(r -> {
-            Thread t = new Thread(r, "Nascraft-DB-Writer");
+            Thread t = new Thread(r, "ArtemisMarket-DB-Writer");
             t.setDaemon(true);
             return t;
         });

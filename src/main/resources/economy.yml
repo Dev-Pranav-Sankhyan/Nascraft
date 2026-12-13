@@ -1,5 +1,5 @@
 # ╔══════════════════════════════════════════════════════════════════════════╗
-# ║                        NASCRAFT — ECONOMY ENGINE                         ║
+# ║                     ARTEMIS MARKET — ECONOMY ENGINE                      ║
 # ╚══════════════════════════════════════════════════════════════════════════╝
 #
 # The economy engine turns the market into a self-regulating economy:
@@ -35,7 +35,7 @@
 #   Gini           Wealth inequality: 0 = everyone equal, 1 = one player owns all.
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Master switch. When false the market behaves exactly like vanilla Nascraft.
+# Master switch. When false the market behaves as a standard dynamic market.
 enabled: true
 
 # Seconds between macro ticks (measure → decide policy → store a snapshot).
@@ -174,8 +174,8 @@ treasury:
     # Extra share paid during a recession (1.0 = double). Default: 1.0.
     recession-boost: 1.0
     # Only players with this permission are paid. Empty = everyone online.
-    # Default: nascraft.economy.ubi (granted to everyone by default).
-    permission: "nascraft.economy.ubi"
+    # Default: artemismarket.economy.ubi (granted to everyone by default).
+    permission: "artemismarket.economy.ubi"
     # Skip the payout when fewer players than this are online. Default: 1.
     min-online: 1
 

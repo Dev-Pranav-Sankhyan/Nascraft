@@ -1,4 +1,4 @@
-# Nascraft inventorygui.yml - ${project.version}
+# Artemis Market inventorygui.yml - ${project.version}
 
 main-menu:
   size: 36 # = 9 * 4

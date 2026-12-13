@@ -23,14 +23,14 @@ import java.util.List;
 import java.util.Locale;
 
 public class EconomyCommand extends Command {
-    private static final String ADMIN = "nascraft.economy.admin";
+    private static final String ADMIN = "artemismarket.economy.admin";
 
     public EconomyCommand() {
         super(
                 "economy",
                 new String[]{Config.getInstance().getCommandAlias("economy")},
                 "Server economy overview",
-                "nascraft.economy"
+                "artemismarket.economy"
         );
     }
 

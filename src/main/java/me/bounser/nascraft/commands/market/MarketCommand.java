@@ -27,7 +27,7 @@ public class MarketCommand extends Command {
                 "market",
                 new String[]{Config.getInstance().getCommandAlias("market")},
                 "Direct access to the market",
-                "nascraft.market"
+                "artemismarket.market"
         );
     }
 
@@ -38,17 +38,17 @@ public class MarketCommand extends Command {
 
             Player player = (Player) sender;
 
-            if (!player.hasPermission("nascraft.market") && Config.getInstance().getMarketPermissionRequirement()) {
+            if (!player.hasPermission("artemismarket.market") && Config.getInstance().getMarketPermissionRequirement()) {
                 Lang.get().message(player, Message.NO_PERMISSION);
                 return;
             }
 
-            if (args.length == 0 && player.hasPermission("nascraft.market.gui")) {
+            if (args.length == 0 && player.hasPermission("artemismarket.market.gui")) {
                 MarketMenuManager.getInstance().openMenu(player);
                 return;
             }
 
-            if (args.length == 2 && args[0].equalsIgnoreCase("category") && player.hasPermission("nascraft.market.gui")) {
+            if (args.length == 2 && args[0].equalsIgnoreCase("category") && player.hasPermission("artemismarket.market.gui")) {
 
                 Category category = MarketManager.getInstance().getCategoryFromIdentifier(args[1]);
 
@@ -61,7 +61,7 @@ public class MarketCommand extends Command {
                 return;
             }
 
-            if (args.length == 2 && args[0].equalsIgnoreCase("item") && player.hasPermission("nascraft.market.gui")) {
+            if (args.length == 2 && args[0].equalsIgnoreCase("item") && player.hasPermission("artemismarket.market.gui")) {
 
                 Item item = MarketManager.getInstance().getItem(args[1].toLowerCase());
 

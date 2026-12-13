@@ -12,7 +12,7 @@ export async function post(path, body) {
   const r = await fetch(path, {
     method: 'POST',
     credentials: 'same-origin',
-    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'nascraft' },
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'artemismarket' },
     body: JSON.stringify(body ?? {}),
   });
   if (r.status === 204) return null;

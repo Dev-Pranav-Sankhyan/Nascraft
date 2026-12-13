@@ -49,7 +49,7 @@ public class InventoryListener implements Listener {
 
         event.setCancelled(true);
 
-        if (!player.hasPermission("nascraft.market")) return;
+        if (!player.hasPermission("artemismarket.market")) return;
 
         int slot = event.getRawSlot();
         Config config = Config.getInstance();

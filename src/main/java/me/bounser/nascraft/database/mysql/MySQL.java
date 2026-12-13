@@ -38,7 +38,7 @@ public class MySQL extends BaseDatabase {
         config.setMaximumPoolSize(10);
         config.setMinimumIdle(2);
         config.setConnectionTimeout(30_000);
-        config.setPoolName("Nascraft-MySQL");
+        config.setPoolName("ArtemisMarket-MySQL");
         config.addDataSourceProperty("cachePrepStmts", "true");
         config.addDataSourceProperty("prepStmtCacheSize", "250");
         config.addDataSourceProperty("prepStmtCacheSqlLimit", "2048");

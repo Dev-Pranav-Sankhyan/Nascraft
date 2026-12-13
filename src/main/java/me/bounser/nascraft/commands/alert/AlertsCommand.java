@@ -23,7 +23,7 @@ public class AlertsCommand extends Command {
                 "alerts",
                 new String[]{Config.getInstance().getCommandAlias("alerts")},
                 "Check your alerts",
-                "nascraft.alert"
+                "artemismarket.alert"
         );
     }
 
@@ -35,7 +35,7 @@ public class AlertsCommand extends Command {
 
         Player player = ((Player) sender).getPlayer();
 
-        if (!player.hasPermission("nascraft.alert")) {
+        if (!player.hasPermission("artemismarket.alert")) {
             Lang.get().message((Player) sender, Message.NO_PERMISSION); return;
         }
 

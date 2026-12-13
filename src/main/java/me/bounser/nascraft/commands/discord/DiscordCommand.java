@@ -20,7 +20,7 @@ public class DiscordCommand extends Command {
                 "discord",
                 new String[]{Config.getInstance().getCommandAlias("discord")},
                 "Discord options",
-                "nascraft.discord"
+                "artemismarket.discord"
         );
     }
 
@@ -33,7 +33,7 @@ public class DiscordCommand extends Command {
 
         Player player = ((Player) sender).getPlayer();
 
-        if (!player.hasPermission("nascraft.discord")) {
+        if (!player.hasPermission("artemismarket.discord")) {
             Lang.get().message((Player) sender, Message.NO_PERMISSION); return;
         }
 

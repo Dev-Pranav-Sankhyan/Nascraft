@@ -1,11 +1,11 @@
-name: Nascraft
+name: ArtemisMarket
 version: '${version}'
 main: me.bounser.nascraft.Nascraft
 api-version: '1.21'
 folia-supported: true
 softdepend: [ Vault, PlaceholderAPI, AdvancedGUI, DiscordSRV ]
-authors: [ bounser ]
-description: Market valuations in minecraft
+authors: [ Earth1283, bounser ]
+description: Dynamic supply-and-demand market for Artemis SMP
 
 libraries:
   - org.xerial:sqlite-jdbc:3.43.0.0
@@ -16,15 +16,15 @@ libraries:
   - redis.clients:jedis:5.1.2
   - org.jetbrains.kotlin:kotlin-stdlib:2.1.21
 permissions:
-  nascraft.economy:
+  artemismarket.economy:
     description: View the server economy overview (/economy).
     default: true
-  nascraft.economy.admin:
+  artemismarket.economy.admin:
     description: Adjust the treasury, trigger market shocks and reload economy.yml.
     default: op
-  nascraft.economy.ubi:
+  artemismarket.economy.ubi:
     description: Receive the treasury's citizen dividend (UBI).
     default: true
-  nascraft.web:
+  artemismarket.web:
     description: Get a web dashboard login code.
     default: true

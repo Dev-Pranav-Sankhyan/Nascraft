@@ -70,11 +70,11 @@ class HttpIntegrationTest {
                 HttpResponse.BodyHandlers.discarding()).statusCode());
 
         assertEquals(403, client.send(HttpRequest.newBuilder(URI.create(base + "/w")).POST(body)
-                .header("X-Requested-With", "nascraft").header("Origin", "https://evil.example").build(),
+                .header("X-Requested-With", "artemismarket").header("Origin", "https://evil.example").build(),
                 HttpResponse.BodyHandlers.discarding()).statusCode());
 
         HttpResponse<String> ok = client.send(HttpRequest.newBuilder(URI.create(base + "/w")).POST(body)
-                .header("X-Requested-With", "nascraft").header("Origin", base).build(), HttpResponse.BodyHandlers.ofString());
+                .header("X-Requested-With", "artemismarket").header("Origin", base).build(), HttpResponse.BodyHandlers.ofString());
         assertEquals(200, ok.statusCode());
         assertEquals("{\"body\":2}", ok.body());
     }

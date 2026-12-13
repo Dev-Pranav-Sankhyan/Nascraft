@@ -23,8 +23,8 @@ public class PortfolioCommand extends Command {
         super(
                 "portfolio",
                 new String[]{Config.getInstance().getCommandAlias("portfolio")},
-                "Nascraft portfolio",
-                "nascraft.portfolio"
+                "Artemis Market portfolio",
+                "artemismarket.portfolio"
         );
     }
 

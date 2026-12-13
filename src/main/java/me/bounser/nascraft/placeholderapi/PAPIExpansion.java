@@ -31,10 +31,10 @@ public class PAPIExpansion extends PlaceholderExpansion {
     private String cpiWeek;
 
     @Override
-    public String getAuthor() { return "Bounser"; }
+    public String getAuthor() { return "Earth1283, bounser"; }
 
     @Override
-    public String getIdentifier() { return "nascraft"; }
+    public String getIdentifier() { return "artemismarket"; }
 
     @Override
     public String getVersion() { return Nascraft.getInstance().getDescription().getVersion(); }

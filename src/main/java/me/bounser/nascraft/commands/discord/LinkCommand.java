@@ -21,7 +21,7 @@ public class LinkCommand extends Command {
                 "link",
                 new String[]{Config.getInstance().getCommandAlias("link")},
                 "Link a minecraft account with discord",
-                "nascraft.linkable"
+                "artemismarket.linkable"
         );
     }
 
@@ -34,7 +34,7 @@ public class LinkCommand extends Command {
 
         Player player = (Player) sender;
 
-        if (!player.hasPermission("nascraft.linkable")) {
+        if (!player.hasPermission("artemismarket.linkable")) {
             Lang.get().message(player, Message.NO_PERMISSION);
             return;
         }

@@ -56,7 +56,7 @@ public final class WebSettings {
         publicUrl = stripSlash(c.getString("public-url", ""));
         behindProxy = c.getBoolean("behind-proxy", false);
 
-        title = c.getString("title", "Nascraft Market");
+        title = c.getString("title", "Artemis Market");
         String a = c.getString("accent", "#6E56CF");
         accent = a != null && HEX.matcher(a).matches() ? a : "#6E56CF";
         defaultMode = oneOf(c.getString("default-mode", "regular"), "regular", "pro");

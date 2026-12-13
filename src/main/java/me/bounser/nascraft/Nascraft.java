@@ -90,13 +90,6 @@ public class Nascraft extends JavaPlugin {
 
         ItemTextureProvider.init(this);
 
-        setupMetrics();
-
-        new UpdateChecker(this, 108216).getVersion(version -> {
-            if (!getDescription().getVersion().equals(version))
-                getLogger().info("There is a new version available! Download it here: https://www.spigotmc.org/resources/108216/");
-        });
-
         if (!setupEconomy())
             getLogger().warning("Vault is not installed! You'll have to provide another supplier.");
 
@@ -173,7 +166,7 @@ public class Nascraft extends JavaPlugin {
             }
         }
 
-        if (config.isCommandEnabled("nascraft")) {
+        if (config.isCommandEnabled("artemismarket")) {
             new NascraftCommand();
 
             Bukkit.getPluginManager().registerEvents(new NascraftLogListener(), this);

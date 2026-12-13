@@ -11,7 +11,7 @@ import java.util.List;
 
 public class WebCodeCommand extends Command {
     public WebCodeCommand(String name) {
-        super(name, new String[0], "Get a web dashboard login code", "nascraft.web");
+        super(name, new String[0], "Get a web dashboard login code", "artemismarket.web");
     }
 
     @Override

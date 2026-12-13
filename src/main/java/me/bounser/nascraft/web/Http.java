@@ -96,7 +96,7 @@ public final class Http {
     }
 
     public boolean sameOriginWrite() {
-        if (!"nascraft".equals(header("X-Requested-With"))) return false;
+        if (!"artemismarket".equals(header("X-Requested-With"))) return false;
         String origin = header("Origin");
         if (origin == null) return true;
         String host = header("Host");

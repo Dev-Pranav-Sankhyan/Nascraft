@@ -33,7 +33,7 @@ public class SellInvCommand extends Command {
                 "sellmenu",
                 new String[]{Config.getInstance().getCommandAlias("sell-menu")},
                 "Sell items directly to the market",
-                "nascraft.sellmenu"
+                "artemismarket.sellmenu"
         );
     }
 
@@ -59,7 +59,7 @@ public class SellInvCommand extends Command {
         } else {
             player = (Player) sender;
 
-            if (!player.hasPermission("nascraft.sellmenu")) {
+            if (!player.hasPermission("artemismarket.sellmenu")) {
                 Lang.get().message(player, Message.NO_PERMISSION);
                 return;
             }

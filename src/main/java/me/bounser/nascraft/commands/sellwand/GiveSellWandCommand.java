@@ -28,7 +28,7 @@ public class GiveSellWandCommand extends Command {
                 "givesellwand",
                 new String[]{Config.getInstance().getCommandAlias("givesellwand")},
                 "Give a sellwand.",
-                "nascraft.admin"
+                "artemismarket.admin"
         );
     }
 
@@ -69,7 +69,7 @@ public class GiveSellWandCommand extends Command {
             return;
         }
 
-        if (!sender.hasPermission("nascraft.admin")) {
+        if (!sender.hasPermission("artemismarket.admin")) {
             Lang.get().message((Player) sender, Message.NO_PERMISSION);
             return;
         }

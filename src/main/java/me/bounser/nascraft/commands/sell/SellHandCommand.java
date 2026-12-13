@@ -31,7 +31,7 @@ public class SellHandCommand extends Command {
                 "sellhand",
                 new String[]{Config.getInstance().getCommandAlias("sellhand")},
                 "Sell items directly to the market",
-                "nascraft.sellhand"
+                "artemismarket.sellhand"
         );
     }
 
@@ -45,7 +45,7 @@ public class SellHandCommand extends Command {
 
         Player player = ((Player) sender).getPlayer();
 
-        if (!player.hasPermission("nascraft.sellhand")) {
+        if (!player.hasPermission("artemismarket.sellhand")) {
             Lang.get().message((Player) sender, Message.NO_PERMISSION);
             return;
         }
