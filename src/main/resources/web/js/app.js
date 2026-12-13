@@ -8,6 +8,7 @@ const views = {
   economy: () => import('./views/economy.js'),
   analytics: () => import('./views/analytics.js'),
   leaderboard: () => import('./views/leaderboard.js'),
+  nations: () => import('./views/nations.js'),
   portfolio: () => import('./views/portfolio.js'),
   login: () => import('./views/login.js'),
 };
@@ -71,7 +72,7 @@ async function render() {
   const pages = state.config.pages;
   const allowed = {
     market: pages.market, item: pages.market, economy: pages.economy, analytics: pages.analytics,
-    leaderboard: pages.leaderboard, portfolio: true, login: true,
+    leaderboard: pages.leaderboard, nations: pages.nations, portfolio: true, login: true,
   };
   updateNav(route.view);
 
@@ -153,6 +154,7 @@ const NAV = [
   { view: 'economy', href: '/economy', key: 'nav.economy', page: 'economy' },
   { view: 'analytics', href: '/analytics', key: 'nav.analytics', page: 'analytics' },
   { view: 'leaderboard', href: '/leaderboard', key: 'nav.leaderboard', page: 'leaderboard' },
+  { view: 'nations', href: '/nations', key: 'nav.nations', page: 'nations' },
 ];
 
 function updateNav(view) {

@@ -1,6 +1,7 @@
 package me.bounser.nascraft.discord.images;
 
-import me.bounser.nascraft.Nascraft;
+import me.bounser.nascraft.managers.MoneyManager;
+import me.bounser.nascraft.managers.currencies.CurrenciesManager;
 import me.bounser.nascraft.portfolio.PortfoliosManager;
 import me.bounser.nascraft.discord.linking.LinkManager;
 import net.dv8tion.jda.api.entities.User;
@@ -17,7 +18,7 @@ public class BalanceImage {
         BufferedImage image = new BufferedImage(600, 50, BufferedImage.TYPE_INT_ARGB);
 
         OfflinePlayer player = Bukkit.getOfflinePlayer(LinkManager.getInstance().getUUID(user.getId()));
-        double purse = Nascraft.getEconomy().getBalance(player);
+        double purse = MoneyManager.getInstance().getBalance(player, CurrenciesManager.getInstance().getDefaultCurrency());
         double inventory = PortfoliosManager.getInstance().getPortfolio(user.getId()).getInventoryValue();
         float brokerValue = 0;
 

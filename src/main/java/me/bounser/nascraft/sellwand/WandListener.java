@@ -5,18 +5,21 @@ import me.bounser.nascraft.config.lang.Lang;
 import me.bounser.nascraft.config.lang.Message;
 import me.bounser.nascraft.formatter.Formatter;
 import me.bounser.nascraft.formatter.Style;
+import me.bounser.nascraft.managers.ArtemisNationsHook;
 import me.bounser.nascraft.managers.MoneyManager;
 import me.bounser.nascraft.managers.currencies.CurrenciesManager;
 import me.bounser.nascraft.managers.currencies.Currency;
 import me.bounser.nascraft.market.MarketManager;
 import me.bounser.nascraft.market.unit.Item;
 import me.bounser.nascraft.scheduler.FoliaScheduler;
+import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.block.Barrel;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
+import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -47,9 +50,7 @@ public class WandListener implements Listener {
 
         event.useInteractedBlock();
 
-        if (!event.getClickedBlock().getType().equals(Material.CHEST) &&
-            !event.getClickedBlock().getType().equals(Material.BARREL) &&
-            !event.getClickedBlock().getType().equals(Material.TRAPPED_CHEST)) return;
+        if (event.getClickedBlock() == null || !isSellableContainer(event.getClickedBlock().getType())) return;
 
         if (event.getItem() == null) return;
 
@@ -66,6 +67,13 @@ public class WandListener implements Listener {
             if (wand == null) return;
 
             event.setCancelled(true);
+
+            if (ArtemisNationsHook.isAvailable()
+                    && ArtemisNationsHook.get().isForeignTerritory(event.getPlayer(), event.getClickedBlock())) {
+                event.getPlayer().sendMessage(MiniMessage.miniMessage().deserialize(
+                        "<red>You cannot use a Sell Wand in another Nation's territory."));
+                return;
+            }
 
             if (wand.getPermission() != null) {
                 if (!event.getPlayer().hasPermission(wand.getPermission())) {
@@ -242,9 +250,9 @@ public class WandListener implements Listener {
                         double result = totalWorth.get(currency) * wand.getMultiplier() - totalWorth.get(currency);
 
                         if (result > 0) {
-                            MoneyManager.getInstance().deposit(event.getPlayer(), currency, result, 0);
+                            MoneyManager.getInstance().deposit(event.getPlayer(), currency, result, 0, me.bounser.nascraft.managers.MarketTxContext.simple("market-sellwand"));
                         } else {
-                            MoneyManager.getInstance().withdraw(event.getPlayer(), currency, Math.abs(result), 0);
+                            MoneyManager.getInstance().withdraw(event.getPlayer(), currency, Math.abs(result), 0, me.bounser.nascraft.managers.MarketTxContext.simple("market-sellwand"));
                         }
                     }
 
@@ -284,26 +292,19 @@ public class WandListener implements Listener {
         }
     }
 
+    public static boolean isSellableContainer(Material type) {
+        if (type == null) return false;
+        return type == Material.CHEST
+                || type == Material.BARREL
+                || type == Material.TRAPPED_CHEST
+                || type.name().endsWith("COPPER_CHEST");
+    }
+
     public Inventory getInventory(Block block) {
-
-        Inventory inventory = null;
-
-        switch (block.getType()) {
-
-            case CHEST:
-            case TRAPPED_CHEST:
-
-                Chest chest = (Chest) block.getState();
-                inventory = chest.getInventory();
-                break;
-
-            case BARREL:
-
-                Barrel barrel = (Barrel) block.getState();
-                inventory = barrel.getInventory();
-                break;
+        if (block.getState() instanceof Container container) {
+            return container.getInventory();
         }
-        return inventory;
+        return null;
     }
 
     public float getWorthOfInventory(Inventory inventory) {

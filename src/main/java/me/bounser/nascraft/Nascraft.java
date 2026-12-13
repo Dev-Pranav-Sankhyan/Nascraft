@@ -91,7 +91,7 @@ public class Nascraft extends JavaPlugin {
         ItemTextureProvider.init(this);
 
         if (!setupEconomy())
-            getLogger().warning("Vault is not installed! You'll have to provide another supplier.");
+            getLogger().warning("Neither ArtemisEconomy nor Vault is installed! You'll have to provide another supplier.");
 
         setupPermissions();
 
@@ -184,6 +184,11 @@ public class Nascraft extends JavaPlugin {
         if (config.isCommandEnabled("sellhand")) new SellHandCommand();
 
         if (config.isCommandEnabled("economy")) new EconomyCommand();
+
+        if (me.bounser.nascraft.managers.ArtemisNationsHook.init(getServer())) {
+            getLogger().info("Hooked into ArtemisNations.");
+            me.bounser.nascraft.managers.ArtemisNationsHook.get().registerRaidShockListener(this);
+        }
 
         WebServer.start(this);
         if (WebServer.get() != null && config.isCommandEnabled("webcode"))
@@ -298,13 +303,19 @@ public class Nascraft extends JavaPlugin {
     public static Permission getPermissions() { return perms; }
 
     private boolean setupEconomy() {
-        if (getServer().getPluginManager().getPlugin("Vault") == null) { return false; }
+        boolean artemis = me.bounser.nascraft.managers.ArtemisEconomyHook.init(getServer());
+        if (artemis) {
+            getLogger().info("Hooked directly into ArtemisEconomy (ArtMoney).");
+        }
 
-        RegisteredServiceProvider<Economy> rsp = getServer().getServicesManager().getRegistration(Economy.class);
-        if (rsp == null) { return false; }
+        if (getServer().getPluginManager().getPlugin("Vault") != null) {
+            RegisteredServiceProvider<Economy> rsp = getServer().getServicesManager().getRegistration(Economy.class);
+            if (rsp != null) {
+                economy = rsp.getProvider();
+            }
+        }
 
-        economy = rsp.getProvider();
-        return economy != null;
+        return artemis || economy != null;
     }
 
     private boolean setupPermissions() {

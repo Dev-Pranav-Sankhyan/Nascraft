@@ -751,7 +751,7 @@ public class InventoryListener implements Listener {
                         }
 
                         DebtManager.getInstance().increaseDebt(player.getUniqueId(), loan);
-                        MoneyManager.getInstance().simpleDeposit(player, CurrenciesManager.getInstance().getDefaultCurrency(), loan);
+                        MoneyManager.getInstance().simpleDeposit(player, CurrenciesManager.getInstance().getDefaultCurrency(), loan, me.bounser.nascraft.managers.MarketTxContext.simple("market-loan"));
 
                         MarketMenuManager.getInstance().getMenuFromPlayer(player).update();
 
@@ -786,7 +786,7 @@ public class InventoryListener implements Listener {
                                     if (value == 0 || (value + debt) > maxLoan)
                                         return List.of(AnvilGUI.ResponseAction.replaceInputText(String.valueOf(Formatter.roundToDecimals(maxLoan-debt, CurrenciesManager.getInstance().getDefaultCurrency().getDecimalPrecission()))));
 
-                                    MoneyManager.getInstance().simpleDeposit(player, CurrenciesManager.getInstance().getDefaultCurrency(), value);
+                                    MoneyManager.getInstance().simpleDeposit(player, CurrenciesManager.getInstance().getDefaultCurrency(), value, me.bounser.nascraft.managers.MarketTxContext.simple("market-loan"));
                                     DebtManager.getInstance().increaseDebt(player.getUniqueId(), value);
 
                                     Lang.get().message(player, Lang.get().message(Message.PORTFOLIO_DEBT_TAKE_LOAN)

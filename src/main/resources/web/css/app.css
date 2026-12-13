@@ -459,3 +459,84 @@ table.data a:hover { color: var(--accent-text); text-decoration: underline; }
   .slot, .slot-well { border: 1px solid CanvasText; }
   .bar, .col-bar, .key, .rank-bar span { background: CanvasText; forced-color-adjust: none; }
 }
+
+
+/* ---- Nations & Treasuries ---- */
+.nation-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.3));
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  vertical-align: middle;
+}
+.nation-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  display: inline-block;
+}
+.raid-pill {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.14);
+  color: #ef4444;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+.treasury-list {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.treasury-card {
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.25));
+  border-radius: 10px;
+}
+.treasury-row {
+  display: grid;
+  grid-template-columns: 2rem 0.75rem minmax(10rem, 1.4fr) 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.treasury-title-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.treasury-meta, .treasury-empty {
+  font-size: 0.82rem;
+  opacity: 0.75;
+  margin: 0.2rem 0 0;
+}
+.treasury-details {
+  margin-top: 0.65rem;
+  font-size: 0.88rem;
+}
+.treasury-details summary {
+  cursor: pointer;
+  opacity: 0.85;
+}
+.treasury-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.55rem;
+}
+.treasury-table th, .treasury-table td {
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--line, rgba(127, 127, 127, 0.15));
+  text-align: left;
+}
+.treasury-table th.num, .treasury-table td.num {
+  text-align: right;
+}

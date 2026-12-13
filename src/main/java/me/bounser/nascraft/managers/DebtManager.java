@@ -81,8 +81,8 @@ public class DebtManager {
                         OfflinePlayer offlinePlayer = Bukkit.getOfflinePlayer(debtorUUID);
                         Currency currency = CurrenciesManager.getInstance().getDefaultCurrency();
 
-                        if (MoneyManager.getInstance().hasEnoughMoney(offlinePlayer, currency, interest)) {
-                            MoneyManager.getInstance().simpleWithdraw(offlinePlayer, CurrenciesManager.getInstance().getDefaultCurrency(), interest);
+                        if (MoneyManager.getInstance().hasEnoughMoney(offlinePlayer, currency, interest)
+                                && MoneyManager.getInstance().simpleWithdraw(offlinePlayer, CurrenciesManager.getInstance().getDefaultCurrency(), interest, MarketTxContext.simple("market-interest"))) {
                             DatabaseManager.get().getDatabase().addInterestPaid(debtorUUID, interest);
                             EconomyEngine.recordInterest(interest);
 
@@ -181,9 +181,8 @@ public class DebtManager {
         if (Config.getInstance().getLoansMaxSize() < debt)
             toPay =  Math.max(toPay, debt - Config.getInstance().getLoansMaxSize());
 
-        if (MoneyManager.getInstance().hasEnoughMoney(player, currency, toPay)) {
-
-            MoneyManager.getInstance().simpleWithdraw(player, currency, toPay);
+        if (MoneyManager.getInstance().hasEnoughMoney(player, currency, toPay)
+                && MoneyManager.getInstance().simpleWithdraw(player, currency, toPay, MarketTxContext.simple("market-debt-repay"))) {
             DatabaseManager.get().getDatabase().decreaseDebt(uuid, toPay);
 
             Player onlinePlayer = Bukkit.getPlayer(uuid);
@@ -199,11 +198,13 @@ public class DebtManager {
             portfolio.liquidatePerCurrency(currency, result -> {
 
                 if (debt <= result) {
-                    MoneyManager.getInstance().simpleWithdraw(player, currency, debt);
-                    DatabaseManager.get().getDatabase().decreaseDebt(uuid, debt);
+                    if (MoneyManager.getInstance().simpleWithdraw(player, currency, debt, MarketTxContext.simple("market-debt-repay"))) {
+                        DatabaseManager.get().getDatabase().decreaseDebt(uuid, debt);
+                    }
                 } else {
-                    MoneyManager.getInstance().simpleWithdraw(player, currency, result);
-                    DatabaseManager.get().getDatabase().decreaseDebt(uuid, result);
+                    if (MoneyManager.getInstance().simpleWithdraw(player, currency, result, MarketTxContext.simple("market-debt-repay"))) {
+                        DatabaseManager.get().getDatabase().decreaseDebt(uuid, result);
+                    }
                 }
 
                 Player onlinePlayer = Bukkit.getPlayer(uuid);

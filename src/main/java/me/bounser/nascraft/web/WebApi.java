@@ -12,6 +12,7 @@ import me.bounser.nascraft.economy.EconomyMath;
 import me.bounser.nascraft.economy.EconomySettings;
 import me.bounser.nascraft.economy.MacroSnapshot;
 import me.bounser.nascraft.economy.Shock;
+import me.bounser.nascraft.managers.ArtemisNationsHook;
 import me.bounser.nascraft.managers.DebtManager;
 import me.bounser.nascraft.managers.ImagesManager;
 import me.bounser.nascraft.managers.MoneyManager;
@@ -94,6 +95,7 @@ public final class WebApi {
             j.name("pages").obj()
                 .f("market", s.pageMarket).f("economy", s.pageEconomy && EconomyEngine.active())
                 .f("analytics", s.pageAnalytics).f("leaderboard", s.pageLeaderboard)
+                .f("nations", ArtemisNationsHook.isAvailable())
                 .f("tradesFeed", s.tradesFeed).end();
             j.f("trading", s.tradingEnabled).f("maxTradeAmount", s.maxTradeAmount)
              .f("loginCommand", "/" + s.loginCommand)
@@ -453,10 +455,18 @@ public final class WebApi {
 
                 j.f("hhi", EconomyMath.hhi(d.volumes())).f("traders", d.volumes().length);
 
+                List<UUID> traderIds = d.traders().stream().map(t -> parseUuid(t.uuid())).filter(u -> u != null).toList();
+                Map<UUID, ArtemisNationsHook.NationBadge> traderNations = nationBadges(traderIds);
+
                 j.name("topTraders").arr();
                 for (EconomyData.TraderRow t : d.traders()) {
                     UUID uuid = parseUuid(t.uuid());
-                    j.obj().f("player", displayName(uuid, t.name())).f("volume", t.volume()).f("trades", t.trades()).end();
+                    j.obj().f("player", displayName(uuid, t.name())).f("volume", t.volume()).f("trades", t.trades());
+                    ArtemisNationsHook.NationBadge badge = uuid == null ? null : traderNations.get(uuid);
+                    if (badge != null) {
+                        j.name("nation").obj().f("name", badge.name()).f("color", badge.hexColor()).end();
+                    }
+                    j.end();
                 }
                 j.endArr();
 
@@ -534,15 +544,102 @@ public final class WebApi {
             List<Map.Entry<String, Double>> slice = top.subList(0, Math.min(25, top.size()));
             List<UUID> ids = slice.stream().map(e -> parseUuid(e.getKey())).filter(u -> u != null).toList();
             Map<UUID, String> names = names(ids);
+            Map<UUID, ArtemisNationsHook.NationBadge> badges = nationBadges(ids);
             return Payload.json(JsonOut.build(j -> {
                 j.arr();
                 for (var e : slice) {
                     UUID u = parseUuid(e.getKey());
-                    j.obj().f("player", displayName(u, u == null ? null : names.get(u))).f("wealth", e.getValue()).end();
+                    j.obj().f("player", displayName(u, u == null ? null : names.get(u))).f("wealth", e.getValue());
+                    ArtemisNationsHook.NationBadge badge = u == null ? null : badges.get(u);
+                    if (badge != null) {
+                        j.name("nation").obj().f("name", badge.name()).f("color", badge.hexColor()).end();
+                    }
+                    j.end();
                 }
                 j.endArr();
             }));
         });
+    }
+
+    public Payload nations() {
+        if (!ArtemisNationsHook.isAvailable()) return null;
+        return cache.get("nations", shortTtl(), () -> {
+            List<ArtemisNationsHook.NationTreasuryData> raw;
+            try {
+                raw = onMain(plugin, () -> ArtemisNationsHook.get().allTreasuries());
+            } catch (Exception e) {
+                raw = List.of();
+            }
+
+            MarketManager market = MarketManager.getInstance();
+            List<ArtemisNationsHook.EvaluatedTreasury> evaluated = new ArrayList<>(raw.size());
+            double serverTotal = 0.0;
+            for (ArtemisNationsHook.NationTreasuryData data : raw) {
+                ArtemisNationsHook.EvaluatedTreasury et = ArtemisNationsHook.evaluate(data, matName -> {
+                    org.bukkit.Material mat = org.bukkit.Material.matchMaterial(matName);
+                    if (mat == null || !mat.isItem() || mat.isAir()) return null;
+                    Item item = market.getItem(org.bukkit.inventory.ItemStack.of(mat));
+                    if (item == null) return null;
+                    return new ArtemisNationsHook.PriceQuote(item.getIdentifier(), item.getName(), item.getPrice().getValue());
+                });
+                evaluated.add(et);
+                serverTotal += et.totalValue();
+            }
+
+            evaluated.sort(Comparator.comparingDouble(ArtemisNationsHook.EvaluatedTreasury::totalValue).reversed()
+                    .thenComparingInt((ArtemisNationsHook.EvaluatedTreasury et) -> et.nation().level()).reversed()
+                    .thenComparing(et -> et.nation().nationName(), String.CASE_INSENSITIVE_ORDER));
+
+            double finalTotal = serverTotal;
+            return Payload.json(JsonOut.build(j -> {
+                j.obj().f("ts", System.currentTimeMillis()).f("totalValue", finalTotal).name("nations").arr();
+                for (ArtemisNationsHook.EvaluatedTreasury et : evaluated) {
+                    ArtemisNationsHook.NationTreasuryData n = et.nation();
+                    j.obj()
+                        .f("id", n.nationId().toString())
+                        .f("name", n.nationName())
+                        .f("color", n.hexColor())
+                        .f("level", n.level())
+                        .f("members", n.members())
+                        .f("claims", n.claims())
+                        .f("underRaid", n.underRaid())
+                        .f("totalValue", et.totalValue())
+                        .f("totalItems", et.totalItems())
+                        .name("items").arr();
+                    for (ArtemisNationsHook.EvaluatedItem item : et.items()) {
+                        j.obj()
+                            .f("material", item.material())
+                            .f("id", item.itemId())
+                            .f("name", item.displayName())
+                            .f("amount", item.amount())
+                            .f("unitPrice", item.unitPrice())
+                            .f("value", item.totalValue())
+                            .end();
+                    }
+                    j.endArr().end();
+                }
+                j.endArr().end();
+            }));
+        });
+    }
+
+    private Map<UUID, ArtemisNationsHook.NationBadge> nationBadges(List<UUID> uuids) {
+        if (!ArtemisNationsHook.isAvailable() || uuids.isEmpty()) return Map.of();
+        try {
+            return onMain(plugin, () -> {
+                Map<UUID, ArtemisNationsHook.NationBadge> out = new HashMap<>();
+                ArtemisNationsHook hook = ArtemisNationsHook.get();
+                if (hook == null) return out;
+                for (UUID u : uuids) {
+                    if (u == null) continue;
+                    ArtemisNationsHook.NationBadge b = hook.nationOf(u);
+                    if (b != null) out.put(u, b);
+                }
+                return out;
+            });
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     private Map<UUID, String> names(List<UUID> uuids) {

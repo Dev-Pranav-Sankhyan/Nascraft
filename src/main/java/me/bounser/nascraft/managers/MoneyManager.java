@@ -6,10 +6,9 @@ import me.bounser.nascraft.managers.currencies.Currency;
 import me.bounser.nascraft.scheduler.FoliaScheduler;
 import me.clip.placeholderapi.PlaceholderAPI;
 import net.milkbowl.vault.economy.Economy;
+import net.milkbowl.vault.economy.EconomyResponse;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
-
-import java.util.UUID;
 
 public class MoneyManager {
 
@@ -22,127 +21,177 @@ public class MoneyManager {
         economy = Nascraft.getEconomy();
     }
 
-    public void withdraw(OfflinePlayer player, Currency currency, double amount, double taxRate) {
+    public boolean withdraw(OfflinePlayer player, Currency currency, double amount, double taxRate) {
+        return withdraw(player, currency, amount, taxRate, MarketTxContext.DEFAULT);
+    }
 
+    public boolean withdraw(OfflinePlayer player, Currency currency, double amount, double taxRate, MarketTxContext ctx) {
+        double rounded = ArtemisEconomyHook.roundTwoDecimals(amount);
         switch (currency.getCurrencyType()) {
 
-            case VAULT:
-                economy.withdrawPlayer(player, amount);
+            case VAULT: {
+                boolean ok;
+                if (ArtemisEconomyHook.isAvailable()) {
+                    ok = ArtemisEconomyHook.get().withdraw(player, rounded, ctx);
+                } else if (economy != null) {
+                    EconomyResponse resp = economy.withdrawPlayer(player, rounded);
+                    ok = resp != null && resp.transactionSuccess();
+                } else {
+                    return false;
+                }
+                if (!ok) return false;
 
                 if (taxRate == 0)
-                    DatabaseManager.get().getDatabase().addTransaction(amount, 0);
+                    DatabaseManager.get().getDatabase().addTransaction(rounded, 0);
                 else
-                    DatabaseManager.get().getDatabase().addTransaction(amount, amount * taxRate);
+                    DatabaseManager.get().getDatabase().addTransaction(rounded, rounded * taxRate);
 
-                break;
+                return true;
+            }
 
-            case CUSTOM:
-
+            case CUSTOM: {
                 String command = currency.getWithdrawCommand()
-                        .replace("[USER-NAME]", player.getName());
-                if (amount == (int) amount) {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                } else {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                }
+                        .replace("[USER-NAME]", player.getName())
+                        .replace("[AMOUNT]", String.valueOf((int) rounded));
 
                 String finalCommand = command;
-                FoliaScheduler.runGlobal(Nascraft.getInstance(), () -> {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand);
-                });
+                FoliaScheduler.runGlobal(Nascraft.getInstance(), () ->
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
+                return true;
+            }
+
+            default:
+                return false;
         }
     }
 
-    public void simpleWithdraw(OfflinePlayer player, Currency currency, double amount) {
+    public boolean simpleWithdraw(OfflinePlayer player, Currency currency, double amount) {
+        return simpleWithdraw(player, currency, amount, MarketTxContext.DEFAULT);
+    }
 
+    public boolean simpleWithdraw(OfflinePlayer player, Currency currency, double amount, MarketTxContext ctx) {
+        double rounded = ArtemisEconomyHook.roundTwoDecimals(amount);
         switch (currency.getCurrencyType()) {
 
-            case VAULT:
-                economy.withdrawPlayer(player, amount);
-                break;
-
-            case CUSTOM:
-
-                String command = currency.getWithdrawCommand()
-                        .replace("[USER-NAME]", player.getName());
-                if (amount == (int) amount) {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                } else {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
+            case VAULT: {
+                if (ArtemisEconomyHook.isAvailable()) {
+                    return ArtemisEconomyHook.get().withdraw(player, rounded, ctx);
                 }
+                if (economy != null) {
+                    EconomyResponse resp = economy.withdrawPlayer(player, rounded);
+                    return resp != null && resp.transactionSuccess();
+                }
+                return false;
+            }
+
+            case CUSTOM: {
+                String command = currency.getWithdrawCommand()
+                        .replace("[USER-NAME]", player.getName())
+                        .replace("[AMOUNT]", String.valueOf((int) rounded));
 
                 String finalCommand = command;
-                FoliaScheduler.runGlobal(Nascraft.getInstance(), () -> {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand);
-                });
+                FoliaScheduler.runGlobal(Nascraft.getInstance(), () ->
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
+                return true;
+            }
+
+            default:
+                return false;
         }
     }
 
-    public void deposit(OfflinePlayer player, Currency currency, double amount, double taxRate) {
+    public boolean deposit(OfflinePlayer player, Currency currency, double amount, double taxRate) {
+        return deposit(player, currency, amount, taxRate, MarketTxContext.DEFAULT);
+    }
 
+    public boolean deposit(OfflinePlayer player, Currency currency, double amount, double taxRate, MarketTxContext ctx) {
+        double rounded = ArtemisEconomyHook.roundTwoDecimals(amount);
         switch (currency.getCurrencyType()) {
 
-            case VAULT:
-                economy.depositPlayer(player, amount);
+            case VAULT: {
+                boolean ok;
+                if (ArtemisEconomyHook.isAvailable()) {
+                    ok = ArtemisEconomyHook.get().deposit(player, rounded, ctx);
+                } else if (economy != null) {
+                    EconomyResponse resp = economy.depositPlayer(player, rounded);
+                    ok = resp != null && resp.transactionSuccess();
+                } else {
+                    return false;
+                }
+                if (!ok) return false;
 
                 if (taxRate == 0)
-                    DatabaseManager.get().getDatabase().addTransaction(-amount, 0);
+                    DatabaseManager.get().getDatabase().addTransaction(-rounded, 0);
                 else
-                    DatabaseManager.get().getDatabase().addTransaction(-amount, Math.abs(amount - amount * taxRate));
+                    DatabaseManager.get().getDatabase().addTransaction(-rounded, Math.abs(rounded - rounded * taxRate));
 
-                break;
+                return true;
+            }
 
-            case CUSTOM:
+            case CUSTOM: {
                 String command = currency.getDepositCommand()
-                        .replace("[USER-NAME]", player.getName());
-                if (amount == (int) amount) {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                } else {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                }
+                        .replace("[USER-NAME]", player.getName())
+                        .replace("[AMOUNT]", String.valueOf((int) rounded));
 
                 String finalCommand = command;
-                FoliaScheduler.runGlobal(Nascraft.getInstance(), () -> {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand);
-                });
+                FoliaScheduler.runGlobal(Nascraft.getInstance(), () ->
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
+                return true;
+            }
+
+            default:
+                return false;
         }
     }
 
-    public void simpleDeposit(OfflinePlayer player, Currency currency, double amount) {
+    public boolean simpleDeposit(OfflinePlayer player, Currency currency, double amount) {
+        return simpleDeposit(player, currency, amount, MarketTxContext.DEFAULT);
+    }
 
+    public boolean simpleDeposit(OfflinePlayer player, Currency currency, double amount, MarketTxContext ctx) {
+        double rounded = ArtemisEconomyHook.roundTwoDecimals(amount);
         switch (currency.getCurrencyType()) {
 
-            case VAULT:
-                economy.depositPlayer(player, amount);
-
-                break;
-
-            case CUSTOM:
-                String command = currency.getDepositCommand()
-                        .replace("[USER-NAME]", player.getName());
-                if (amount == (int) amount) {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
-                } else {
-                    command = command.replace("[AMOUNT]", String.valueOf((int) amount));
+            case VAULT: {
+                if (ArtemisEconomyHook.isAvailable()) {
+                    return ArtemisEconomyHook.get().deposit(player, rounded, ctx);
                 }
+                if (economy != null) {
+                    EconomyResponse resp = economy.depositPlayer(player, rounded);
+                    return resp != null && resp.transactionSuccess();
+                }
+                return false;
+            }
+
+            case CUSTOM: {
+                String command = currency.getDepositCommand()
+                        .replace("[USER-NAME]", player.getName())
+                        .replace("[AMOUNT]", String.valueOf((int) rounded));
 
                 String finalCommand = command;
-                FoliaScheduler.runGlobal(Nascraft.getInstance(), () -> {
-                    Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand);
-                });
+                FoliaScheduler.runGlobal(Nascraft.getInstance(), () ->
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), finalCommand));
+                return true;
+            }
+
+            default:
+                return false;
         }
     }
 
     public boolean hasEnoughMoney(OfflinePlayer player, Currency currency, double quantity) {
-
+        double rounded = ArtemisEconomyHook.roundTwoDecimals(quantity);
         switch (currency.getCurrencyType()) {
 
             case VAULT:
-                return economy.getBalance(player) >= quantity;
+                if (ArtemisEconomyHook.isAvailable()) {
+                    return ArtemisEconomyHook.get().getBalance(player) >= rounded;
+                }
+                return economy != null && economy.getBalance(player) >= rounded;
 
             case CUSTOM:
                 double balance = Double.parseDouble(PlaceholderAPI.setPlaceholders(player, currency.getBalancePlaceholder()));
-                return (balance >= quantity);
+                return (balance >= rounded);
 
             default:
                 return false;
@@ -154,7 +203,10 @@ public class MoneyManager {
         switch (currency.getCurrencyType()) {
 
             case VAULT:
-                return economy.getBalance(player);
+                if (ArtemisEconomyHook.isAvailable()) {
+                    return ArtemisEconomyHook.get().getBalance(player);
+                }
+                return economy != null ? economy.getBalance(player) : 0;
 
             case CUSTOM:
                 return Double.parseDouble(PlaceholderAPI.setPlaceholders(player, currency.getBalancePlaceholder()));

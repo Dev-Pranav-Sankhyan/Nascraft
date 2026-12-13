@@ -156,6 +156,7 @@ public final class WebServer {
             case "/api/economy/history" -> s.pageEconomy ? api.economyHistory(h.query("range")) : null;
             case "/api/analytics" -> s.pageAnalytics ? api.analytics() : null;
             case "/api/leaderboard" -> s.pageLeaderboard ? api.leaderboard() : null;
+            case "/api/nations" -> me.bounser.nascraft.managers.ArtemisNationsHook.isAvailable() ? api.nations() : null;
             case "/api/me" -> { me(h); yield null; }
             default -> itemRoute(h, path);
         };

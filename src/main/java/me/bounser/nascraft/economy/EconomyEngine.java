@@ -1,6 +1,8 @@
 package me.bounser.nascraft.economy;
 
 import me.bounser.nascraft.Nascraft;
+import me.bounser.nascraft.api.events.EconomyPolicyTickEvent;
+import me.bounser.nascraft.api.events.MarketShockEvent;
 import me.bounser.nascraft.config.Config;
 import me.bounser.nascraft.config.lang.Lang;
 import me.bounser.nascraft.config.lang.Message;
@@ -12,6 +14,8 @@ import me.bounser.nascraft.database.commands.EconomyData;
 import me.bounser.nascraft.database.commands.resources.NormalisedDate;
 import me.bounser.nascraft.formatter.Formatter;
 import me.bounser.nascraft.formatter.Style;
+import me.bounser.nascraft.managers.ArtemisEconomyHook;
+import me.bounser.nascraft.managers.MarketTxContext;
 import me.bounser.nascraft.managers.MoneyManager;
 import me.bounser.nascraft.managers.currencies.CurrenciesManager;
 import me.bounser.nascraft.managers.currencies.Currency;
@@ -66,6 +70,7 @@ public final class EconomyEngine {
     private long lastMicro = System.currentTimeMillis();
     private long lastPurge = 0;
     private volatile boolean wealthTaxRunning = false;
+    private AutoCloseable artemisListener;
 
     private EconomyEngine(Nascraft plugin, EconomySettings settings) {
         this.plugin = plugin;
@@ -105,6 +110,11 @@ public final class EconomyEngine {
     }
 
     public void shutdown() {
+        if (artemisListener != null) {
+            try { artemisListener.close(); }
+            catch (Exception ignored) { }
+            artemisListener = null;
+        }
         try { flushWindow(System.currentTimeMillis()); }
         catch (RuntimeException e) { plugin.getLogger().warning("Economy: final ledger flush failed: " + e.getMessage()); }
         instance = null;
@@ -134,6 +144,20 @@ public final class EconomyEngine {
 
         refreshAssets();
         applyModifiers();
+        if (ArtemisEconomyHook.isAvailable()) {
+            artemisListener = ArtemisEconomyHook.get().addExternalMutationListener(this::onExternalMutation);
+        }
+    }
+
+    private void onExternalMutation(ArtemisEconomyHook.ExternalMutation m) {
+        switch (m.kind()) {
+            case "DEPOSIT" -> created.add(m.amountCents() / 100.0);
+            case "WITHDRAW" -> destroyed.add(m.amountCents() / 100.0);
+            case "SALE" -> {
+                if (m.feeCents() > 0) destroyed.add(m.feeCents() / 100.0);
+            }
+            default -> { /* CASH_WITHDRAW / CASH_DEPOSIT / SALE_REVERSAL: no net supply change */ }
+        }
     }
 
     private void schedule() {
@@ -213,13 +237,36 @@ public final class EconomyEngine {
         record Measured(EconomyData.Totals day, double[] cpiRef, EconomyData.MoneySupply money,
                         Map<String, Double> wealth, double debt, double treasury) {}
 
-        Measured m = db.queryConnection(c -> new Measured(
-                EconomyData.sumWindows(c, now - DAY),
-                EconomyData.cpiNear(c, now - (long) (s.inflationReferenceHours * HOUR)),
-                EconomyData.moneySupply(c),
-                EconomyData.wealthByPlayer(c, NormalisedDate.getDays() - s.giniLookbackDays),
-                me.bounser.nascraft.database.commands.Debt.getAllOutstandingDebt(c),
-                EconomyData.loadState(c).getOrDefault(TREASURY, 0.0)));
+        ArtemisEconomyHook.SupplySnapshot artemisSnap = ArtemisEconomyHook.isAvailable()
+                ? ArtemisEconomyHook.get().snapshotBalances()
+                : null;
+
+        Measured m = db.queryConnection(c -> {
+            EconomyData.MoneySupply supply;
+            Map<String, Double> wealth;
+            if (artemisSnap != null) {
+                int holders = 0;
+                Map<String, Double> map = new java.util.HashMap<>(artemisSnap.accountCents().size() * 2);
+                for (var e : artemisSnap.accountCents().entrySet()) {
+                    long cents = e.getValue();
+                    if (cents > 0) holders++;
+                    map.put(e.getKey().toString(), cents / 100.0);
+                }
+                EconomyData.mergePortfolioWorth(c, NormalisedDate.getDays() - s.giniLookbackDays, map);
+                supply = new EconomyData.MoneySupply(artemisSnap.totalSupplyCents() / 100.0, holders);
+                wealth = map;
+            } else {
+                supply = EconomyData.moneySupply(c);
+                wealth = EconomyData.wealthByPlayer(c, NormalisedDate.getDays() - s.giniLookbackDays);
+            }
+            return new Measured(
+                    EconomyData.sumWindows(c, now - DAY),
+                    EconomyData.cpiNear(c, now - (long) (s.inflationReferenceHours * HOUR)),
+                    supply,
+                    wealth,
+                    me.bounser.nascraft.database.commands.Debt.getAllOutstandingDebt(c),
+                    EconomyData.loadState(c).getOrDefault(TREASURY, 0.0));
+        });
 
         double[] wealth = m.wealth().values().stream().mapToDouble(Double::doubleValue).toArray();
         double cpiRef = m.cpiRef() != null ? m.cpiRef()[1] : cpi;
@@ -247,6 +294,9 @@ public final class EconomyEngine {
         });
 
         applyModifiers();
+        if (Bukkit.getServer() != null) {
+            Bukkit.getPluginManager().callEvent(new EconomyPolicyTickEvent(latest, state));
+        }
         maybeWealthTax(now);
     }
 
@@ -344,6 +394,10 @@ public final class EconomyEngine {
         if (db != null) FoliaScheduler.runAsync(plugin, () -> db.withConnection(c -> EconomyData.saveShock(c,
                 new EconomyData.ShockRow(shock.id(), shock.kind().name(), shock.category(), shock.logImpact(), shock.start(), shock.end()))));
 
+        if (Bukkit.getServer() != null) {
+            Bukkit.getPluginManager().callEvent(new MarketShockEvent(shock));
+        }
+
         if (!settings.announceShocks) return;
         Message msg = switch (shock.kind()) {
             case SHORTAGE -> Message.ECONOMY_SHOCK_SHORTAGE;
@@ -392,7 +446,7 @@ public final class EconomyEngine {
         FoliaScheduler.runGlobal(plugin, () -> {
             for (UUID uuid : recipients) {
                 OfflinePlayer op = Bukkit.getOfflinePlayer(uuid);
-                MoneyManager.getInstance().simpleDeposit(op, currency, perCapita);
+                MoneyManager.getInstance().simpleDeposit(op, currency, perCapita, MarketTxContext.simple("market-ubi"));
                 Player online = op.getPlayer();
                 if (online != null) Lang.get().message(online, msg);
             }
@@ -408,16 +462,28 @@ public final class EconomyEngine {
         db.withConnection(c -> EconomyData.saveState(c, Map.of(LAST_WEALTH_TAX, (double) now)));
 
         List<UUID> holders = new ArrayList<>();
-        db.withConnection(c -> {
-            try (var p = c.prepareStatement("SELECT uuid FROM balances WHERE balance > ?")) {
-                p.setDouble(1, s.wealthTaxBrackets.get(0).threshold());
-                try (var rs = p.executeQuery()) {
-                    while (rs.next()) {
-                        try { holders.add(UUID.fromString(rs.getString(1))); } catch (IllegalArgumentException ignored) { }
-                    }
+        ArtemisEconomyHook.SupplySnapshot artemisSnap = ArtemisEconomyHook.isAvailable()
+                ? ArtemisEconomyHook.get().snapshotBalances()
+                : null;
+        if (artemisSnap != null) {
+            long thresholdCents = ArtemisEconomyHook.toCents(s.wealthTaxBrackets.get(0).threshold());
+            for (var e : artemisSnap.accountCents().entrySet()) {
+                if (e.getValue() > thresholdCents) {
+                    holders.add(e.getKey());
                 }
             }
-        });
+        } else {
+            db.withConnection(c -> {
+                try (var p = c.prepareStatement("SELECT uuid FROM balances WHERE balance > ?")) {
+                    p.setDouble(1, s.wealthTaxBrackets.get(0).threshold());
+                    try (var rs = p.executeQuery()) {
+                        while (rs.next()) {
+                            try { holders.add(UUID.fromString(rs.getString(1))); } catch (IllegalArgumentException ignored) { }
+                        }
+                    }
+                }
+            });
+        }
         if (holders.isEmpty()) return;
 
         wealthTaxRunning = true;
@@ -432,11 +498,12 @@ public final class EconomyEngine {
                 if (s.wealthTaxMaxPerPlayer > 0) tax = Math.min(tax, s.wealthTaxMaxPerPlayer);
                 tax = Math.floor(tax * 100) / 100;
                 if (tax <= 0) continue;
-                MoneyManager.getInstance().simpleWithdraw(op, currency, tax);
-                collected.add(tax);
-                Player online = op.getPlayer();
-                if (online != null) Lang.get().message(online, Lang.get().message(Message.ECONOMY_WEALTH_TAX_PAID)
-                        .replace("[AMOUNT]", Formatter.format(currency, tax, Style.ROUND_BASIC)));
+                if (MoneyManager.getInstance().simpleWithdraw(op, currency, tax, MarketTxContext.simple("market-wealth-tax"))) {
+                    collected.add(tax);
+                    Player online = op.getPlayer();
+                    if (online != null) Lang.get().message(online, Lang.get().message(Message.ECONOMY_WEALTH_TAX_PAID)
+                            .replace("[AMOUNT]", Formatter.format(currency, tax, Style.ROUND_BASIC)));
+                }
             }
             if (it.hasNext()) FoliaScheduler.runGlobalLater(plugin, batch[0], 1);
             else {

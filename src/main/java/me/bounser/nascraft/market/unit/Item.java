@@ -20,6 +20,8 @@ import me.bounser.nascraft.managers.InventoryManager;
 import me.bounser.nascraft.managers.currencies.CurrenciesManager;
 import me.bounser.nascraft.managers.currencies.Currency;
 import me.bounser.nascraft.market.MarketManager;
+import me.bounser.nascraft.managers.ArtemisEconomyHook;
+import me.bounser.nascraft.managers.MarketTxContext;
 import me.bounser.nascraft.managers.MoneyManager;
 import me.bounser.nascraft.market.resources.Category;
 import me.bounser.nascraft.config.Config;
@@ -198,16 +200,21 @@ public class Item {
 
         if(!MarketManager.getInstance().getActive()) { Lang.get().message(player, Message.SHOP_CLOSED); return 0; }
 
-        double worth = price.getProjectedCost(-amount*multiplier, price.getBuyTaxMultiplier());
+        double worth = ArtemisEconomyHook.roundTwoDecimals(price.getProjectedCost(-amount*multiplier, price.getBuyTaxMultiplier()));
 
         if (!checkBalance(offlinePlayer, player, feedback, worth)) return 0;
         if (!InventoryManager.checkInventory(player, feedback, itemStack, amount)) return 0;
 
+        if (!MoneyManager.getInstance().withdraw(
+                offlinePlayer, currency, worth, (1 - price.getBuyTaxMultiplier()),
+                MarketTxContext.trade("market-buy", getIdentifier(), amount))) {
+            if (player != null && feedback) Lang.get().message(player, currency.getNotEnoughMessage());
+            return 0;
+        }
+
         if (player != null && feedback) {
             InventoryManager.addItemsToInventory(player, itemStack, amount);
         }
-
-        MoneyManager.getInstance().withdraw(offlinePlayer, currency, worth, (1-price.getBuyTaxMultiplier()));
 
         if (player != null && feedback) Lang.get().message(player, Message.BUY_MESSAGE, Formatter.format(currency, worth, Style.ROUND_BASIC), String.valueOf(amount), taggedAlias);
 
@@ -235,7 +242,7 @@ public class Item {
 
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(player, this, amount, Action.BUY, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -284,7 +291,7 @@ public class Item {
 
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(player, this, amount, Action.BUY, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -329,10 +336,19 @@ public class Item {
             return -1;
         }
 
-        double worth = price.getProjectedCost(amount*multiplier, price.getSellTaxMultiplier());
+        double worth = ArtemisEconomyHook.roundTwoDecimals(price.getProjectedCost(amount*multiplier, price.getSellTaxMultiplier()));
 
         if (player != null && feedback) {
             InventoryManager.removeItems(player, operationItemStack, amount);
+        }
+
+        if (!MoneyManager.getInstance().deposit(
+                offlinePlayer, currency, worth, price.getSellTaxMultiplier(),
+                MarketTxContext.trade("market-sell", getIdentifier(), amount))) {
+            if (player != null && feedback) {
+                InventoryManager.addItemsToInventory(player, operationItemStack, amount);
+            }
+            return -1;
         }
 
         if (!limitReached) {
@@ -348,8 +364,6 @@ public class Item {
                         price.getValue()*(1-price.getSellTaxMultiplier())*amount*multiplier);
         }
 
-        MoneyManager.getInstance().deposit(offlinePlayer, currency, worth, price.getSellTaxMultiplier());
-
         worth = RoundUtils.round(worth);
 
         if (player != null && feedback) Lang.get().message(player, Message.SELL_MESSAGE, Formatter.format(currency, worth, Style.ROUND_BASIC), String.valueOf(amount), taggedAlias);
@@ -363,7 +377,7 @@ public class Item {
             DiscordLog.getInstance().sendTradeLog(trade);
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(player, this, amount, Action.SELL, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -418,7 +432,7 @@ public class Item {
             DiscordLog.getInstance().sendTradeLog(trade);
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(player, this, amount, Action.SELL, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -442,7 +456,7 @@ public class Item {
             DiscordLog.getInstance().sendTradeLog(trade);
         MarketManager.getInstance().addOperation();
 
-        Bukkit.getPluginManager().callEvent(new TransactionCompletedEvent(Bukkit.getPlayer(uuid), this, amount,
+        Bukkit.getPluginManager().callEvent(new TransactionCompletedEvent(uuid, Bukkit.getPlayer(uuid), this, amount,
                 buy ? Action.BUY : Action.SELL, worth));
     }
 

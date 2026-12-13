@@ -281,6 +281,11 @@ public final class EconomyData {
              ResultSet rs = p.executeQuery()) {
             while (rs.next()) wealth.put(rs.getString(1), rs.getDouble(2));
         }
+        mergePortfolioWorth(c, sinceDay, wealth);
+        return wealth;
+    }
+
+    public static void mergePortfolioWorth(Connection c, int sinceDay, Map<String, Double> wealth) throws SQLException {
         Map<String, double[]> latest = new HashMap<>();
         try (PreparedStatement p = c.prepareStatement("SELECT uuid, day, worth FROM portfolios_worth WHERE day >= ?")) {
             p.setInt(1, sinceDay);
@@ -293,7 +298,6 @@ public final class EconomyData {
             }
         }
         for (var e : latest.entrySet()) wealth.merge(e.getKey(), e.getValue()[1], Double::sum);
-        return wealth;
     }
 
     public record TraderRow(String uuid, String name, double volume, long trades) {}

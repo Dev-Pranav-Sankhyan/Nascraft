@@ -447,7 +447,7 @@ public class DiscordButtons extends ListenerAdapter {
             case "balance":
                 OfflinePlayer player2 = Bukkit.getOfflinePlayer(uuid);
 
-                double purse = Nascraft.getEconomy().getBalance(player2);
+                double purse = MoneyManager.getInstance().getBalance(player2, CurrenciesManager.getInstance().getDefaultCurrency());
                 double inventory = PortfoliosManager.getInstance().getPortfolio(event.getUser().getId()).getInventoryValue();
                 float brokerValue = 0;
                 double total = purse + inventory + brokerValue;
@@ -630,7 +630,8 @@ public class DiscordButtons extends ListenerAdapter {
                     return;
                 }
 
-                MoneyManager.getInstance().withdraw(player, item.getCurrency(), value, (1 - Config.getInstance().getDiscordBuyTax()));
+                MoneyManager.getInstance().withdraw(player, item.getCurrency(), value, (1 - Config.getInstance().getDiscordBuyTax()),
+                        me.bounser.nascraft.managers.MarketTxContext.trade("market-discord-buy", item.getIdentifier(), quantity));
 
                 String buyText;
                 if (quantity == 1) {
@@ -689,7 +690,8 @@ public class DiscordButtons extends ListenerAdapter {
 
                 value = item.getPrice().getProjectedCost(quantity, DiscordBot.getInstance().getDiscordSellTax());
 
-                MoneyManager.getInstance().deposit(player, item.getCurrency(), value, Config.getInstance().getDiscordSellTax());
+                MoneyManager.getInstance().deposit(player, item.getCurrency(), value, Config.getInstance().getDiscordSellTax(),
+                        me.bounser.nascraft.managers.MarketTxContext.trade("market-discord-sell", item.getIdentifier(), quantity));
 
                 String sellText;
                 if(quantity == 1) {
@@ -697,13 +699,13 @@ public class DiscordButtons extends ListenerAdapter {
                             .replace("[QUANTITY]", String.valueOf(quantity))
                             .replace("[ALIAS]", item.getName())
                             .replace("[WORTH]", Formatter.plainFormat(item.getCurrency(), value, Style.ROUND_BASIC))
-                            .replace("[BALANCE]", Formatter.plainFormat(item.getCurrency(), (float) Nascraft.getEconomy().getBalance(player), Style.ROUND_BASIC));
+                            .replace("[BALANCE]", Formatter.plainFormat(item.getCurrency(), MoneyManager.getInstance().getBalance(player, item.getCurrency()), Style.ROUND_BASIC));
                 } else {
                     sellText = Lang.get().message(Message.DISCORD_SELL_MORE_FEEDBACK)
                             .replace("[QUANTITY]", String.valueOf(quantity))
                             .replace("[ALIAS]", item.getName())
                             .replace("[WORTH]", Formatter.plainFormat(item.getCurrency(), value, Style.ROUND_BASIC))
-                            .replace("[BALANCE]", Formatter.plainFormat(item.getCurrency(), (float) Nascraft.getEconomy().getBalance(player), Style.ROUND_BASIC))
+                            .replace("[BALANCE]", Formatter.plainFormat(item.getCurrency(), MoneyManager.getInstance().getBalance(player, item.getCurrency()), Style.ROUND_BASIC))
                             .replace("[WORTH-EACH]", Formatter.plainFormat(item.getCurrency(), value/quantity, Style.ROUND_BASIC));
                 }
 
@@ -741,7 +743,8 @@ public class DiscordButtons extends ListenerAdapter {
                     return;
                 }
 
-                MoneyManager.getInstance().simpleWithdraw(player, CurrenciesManager.getInstance().getDefaultCurrency(), price);
+                MoneyManager.getInstance().simpleWithdraw(player, CurrenciesManager.getInstance().getDefaultCurrency(), price,
+                        me.bounser.nascraft.managers.MarketTxContext.simple("market-discord-slot"));
 
                 discordInventory.increaseCapacity();
 

@@ -263,6 +263,11 @@ public class MarketManager {
 
         if (!itemStack1.getType().equals(itemStack2.getType())) return false;
 
+        if (me.bounser.nascraft.managers.ArtemisEconomyHook.isCashNote(itemStack1)
+                || me.bounser.nascraft.managers.ArtemisEconomyHook.isCashNote(itemStack2)
+                || me.bounser.nascraft.managers.ArtemisNationsHook.isRaidersPickaxe(itemStack1)
+                || me.bounser.nascraft.managers.ArtemisNationsHook.isRaidersPickaxe(itemStack2)) return false;
+
         if (ignoredKeys.isEmpty()) return itemStack1.isSimilar(itemStack2);
 
         ItemStack itemStackWithoutFlags1 = itemStack1.clone();

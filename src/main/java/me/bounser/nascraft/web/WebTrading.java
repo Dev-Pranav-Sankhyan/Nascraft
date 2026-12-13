@@ -3,7 +3,9 @@ package me.bounser.nascraft.web;
 import me.bounser.nascraft.Nascraft;
 import me.bounser.nascraft.api.events.BuyItemEvent;
 import me.bounser.nascraft.api.events.SellItemEvent;
+import me.bounser.nascraft.managers.ArtemisEconomyHook;
 import me.bounser.nascraft.managers.DebtManager;
+import me.bounser.nascraft.managers.MarketTxContext;
 import me.bounser.nascraft.managers.MoneyManager;
 import me.bounser.nascraft.market.MarketManager;
 import me.bounser.nascraft.market.unit.Item;
@@ -51,11 +53,14 @@ public final class WebTrading {
             Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) return Result.fail("cancelled");
 
-            worth = item.buyPrice(amount);
+            worth = ArtemisEconomyHook.roundTwoDecimals(item.buyPrice(amount));
             if (!money.hasEnoughMoney(player, item.getCurrency(), worth)) return Result.fail("insufficient_funds");
             if (!portfolio.hasSpace(item, amount)) return Result.fail("portfolio_full");
 
-            money.withdraw(player, item.getCurrency(), worth, 1 - price.getBuyTaxMultiplier());
+            if (!money.withdraw(player, item.getCurrency(), worth, 1 - price.getBuyTaxMultiplier(),
+                    MarketTxContext.trade("market-web-buy", item.getIdentifier(), amount))) {
+                return Result.fail("transaction_failed");
+            }
             item.applyExternalTrade(amount, true, worth, uuid, limitReached);
             portfolio.addItem(item, amount);
         } else {
@@ -67,8 +72,11 @@ public final class WebTrading {
             Bukkit.getPluginManager().callEvent(event);
             if (event.isCancelled()) return Result.fail("cancelled");
 
-            worth = item.sellPrice(amount);
-            money.deposit(player, item.getCurrency(), worth, price.getSellTaxMultiplier());
+            worth = ArtemisEconomyHook.roundTwoDecimals(item.sellPrice(amount));
+            if (!money.deposit(player, item.getCurrency(), worth, price.getSellTaxMultiplier(),
+                    MarketTxContext.trade("market-web-sell", item.getIdentifier(), amount))) {
+                return Result.fail("transaction_failed");
+            }
             item.applyExternalTrade(amount, false, worth, uuid, limitReached);
             portfolio.removeItem(item, amount);
         }

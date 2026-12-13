@@ -77,8 +77,8 @@ public class PortfolioInventory implements Listener {
 
         // EXPANSION
         if (event.getClickedInventory().getSize() == 45 && event.getCurrentItem() != null && event.getRawSlot() > 8 + portfolio.getCapacity() && event.getRawSlot() <= 35) {
-            if (MoneyManager.getInstance().hasEnoughMoney((OfflinePlayer) event.getWhoClicked(), CurrenciesManager.getInstance().getVaultCurrency(), portfolio.getNextSlotPrice())) {
-                Nascraft.getEconomy().withdrawPlayer((OfflinePlayer) event.getView().getPlayer(), portfolio.getNextSlotPrice());
+            if (MoneyManager.getInstance().hasEnoughMoney((OfflinePlayer) event.getWhoClicked(), CurrenciesManager.getInstance().getVaultCurrency(), portfolio.getNextSlotPrice())
+                    && MoneyManager.getInstance().simpleWithdraw((OfflinePlayer) event.getWhoClicked(), CurrenciesManager.getInstance().getVaultCurrency(), portfolio.getNextSlotPrice(), me.bounser.nascraft.managers.MarketTxContext.simple("market-portfolio-slot"))) {
                 portfolio.increaseCapacity();
             } else {
                 Lang.get().message(player, Message.PORTFOLIO_CANT_AFFORD_EXPANSION);

@@ -10,7 +10,11 @@ export async function render(root) {
     rows.length === 0 ? h('p', { class: 'empty' }, t('leaderboard.empty')) :
       h('ol', { class: 'ranking' }, rows.map((r, i) => h('li', null,
         h('span', { class: 'rank' }, i + 1),
-        h('span', { class: 'rank-name' }, r.player),
+        h('span', { class: 'rank-name' }, r.player, r.nation
+          ? h('span', { class: 'nation-badge', style: { borderColor: r.nation.color } },
+              h('span', { class: 'nation-dot', style: { background: r.nation.color }, 'aria-hidden': 'true' }),
+              r.nation.name)
+          : null),
         h('span', { class: 'rank-bar', 'aria-hidden': 'true' }, h('span', { style: { width: `${Math.max(1, (r.wealth / top) * 100)}%` } })),
         h('span', { class: 'rank-value' }, money(r.wealth, { compact: true })))))));
 }

@@ -5,6 +5,7 @@
   "nav.economy": "Economy",
   "nav.analytics": "Analytics",
   "nav.leaderboard": "Leaderboard",
+  "nav.nations": "Nations",
   "nav.signIn": "Sign in",
   "mode.label": "Layout",
   "mode.regular": "Regular",
@@ -315,5 +316,17 @@
   "unit.perDaySuffix": "a day",
   "phase.steady.line": "Trade is running at its usual level.",
   "market.openLine.one": "{count} item trading. Its price moves with every trade and updates live.",
-  "market.openLine.other": "{count} items trading. Prices move with every trade and update live."
+  "market.openLine.other": "{count} items trading. Prices move with every trade and update live.",
+  "nations.title": "Nation Treasuries",
+  "nations.lead": "Stored commodities evaluated at live market prices.",
+  "nations.empty": "No Nations have been founded yet.",
+  "nations.totalValue": "Total evaluated reserves",
+  "nations.level": "Lv. {level}",
+  "nations.members": "{count} members",
+  "nations.claims": "{count} chunks",
+  "nations.underRaid": "Under raid",
+  "nations.emptyTreasury": "No items stored in treasury.",
+  "nations.items": "{count} item type(s) · {total} total",
+  "nations.unitPrice": "Unit price",
+  "nations.unlisted": "Unlisted"
 }
