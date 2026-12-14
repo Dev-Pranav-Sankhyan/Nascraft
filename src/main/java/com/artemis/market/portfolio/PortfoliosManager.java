@@ -1,0 +1,59 @@
+package com.artemis.market.portfolio;
+
+import com.artemis.market.database.DatabaseManager;
+import com.artemis.market.discord.linking.LinkManager;
+import com.artemis.market.managers.DebtManager;
+import com.artemis.market.managers.currencies.CurrenciesManager;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
+
+public class PortfoliosManager {
+
+    private final ConcurrentHashMap<UUID, Portfolio> inventories = new ConcurrentHashMap<>();
+
+    private static PortfoliosManager instance;
+
+    public static PortfoliosManager getInstance() { return instance == null ? instance = new PortfoliosManager() : instance; }
+
+    public Portfolio getPortfolio(UUID uuid) {
+        return inventories.computeIfAbsent(uuid, Portfolio::new);
+    }
+
+    public Portfolio getPortfolio(String userid) {
+        UUID uuid = LinkManager.getInstance().getUUID(userid);
+        if (uuid == null) return null;
+        return getPortfolio(uuid);
+    }
+
+    public void savePortfoliosWorthOfOnlinePlayers() {
+
+        for (Player player : Bukkit.getOnlinePlayers()) {
+
+            if (player == null) continue;
+
+            double value = getPortfolio(player.getUniqueId()).getValueOfDefaultCurrency();
+            double debt = DebtManager.getInstance().getDebtOfPlayer(player.getUniqueId());
+
+            if (value == 0 && debt == 0) continue;
+
+            DatabaseManager.get().getDatabase().saveOrUpdateWorthToday(player.getUniqueId(), value - debt);
+        }
+    }
+
+    public void savePortfolioOfPlayer(Player player) {
+        if (player == null) return;
+
+        Portfolio portfolio = getPortfolio(player.getUniqueId());
+
+        if (portfolio == null) return;
+
+        double worth = portfolio.getValueOfDefaultCurrency();
+        double debt = DebtManager.getInstance().getDebtOfPlayer(player.getUniqueId());
+
+        DatabaseManager.get().getDatabase().saveOrUpdateWorthToday(player.getUniqueId(), worth - debt);
+    }
+
+}

@@ -37,12 +37,12 @@ function applyTheme(theme) {
   else delete root.dataset.theme;
 }
 
-function currentTheme() { return store('nc.theme') || state.config.defaultTheme; }
+function currentTheme() { return store('am.theme') || store('nc.theme') || state.config.defaultTheme; }
 
 function setMode(mode) {
   state.mode = mode;
   document.documentElement.dataset.mode = mode;
-  if (!state.config.lockMode) store('nc.mode', mode);
+  if (!state.config.lockMode) store('am.mode', mode);
 }
 
 function parseRoute(path) {
@@ -185,7 +185,7 @@ function themeButton() {
   };
   btn.addEventListener('click', () => {
     const next = order[(order.indexOf(currentTheme()) + 1) % order.length];
-    store('nc.theme', next);
+    store('am.theme', next);
     applyTheme(next);
     label();
   });
@@ -239,7 +239,7 @@ async function boot() {
   await loadLanguage(lang);
 
   applyTheme(currentTheme());
-  const savedMode = state.config.lockMode ? null : store('nc.mode');
+  const savedMode = state.config.lockMode ? null : (store('am.mode') || store('nc.mode'));
   setMode(savedMode === 'pro' || savedMode === 'regular' ? savedMode : state.config.defaultMode);
 
   buildChrome(lang);

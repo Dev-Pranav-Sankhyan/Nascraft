@@ -5,7 +5,7 @@ plugins {
     id("xyz.jpenilla.run-paper") version "3.0.2"
 }
 
-group = "me.bounser"
+group = "com.artemis"
 version = "1.9.2"
 
 java {
@@ -84,9 +84,9 @@ tasks {
             exclude(dependency("org.jetbrains.kotlin:.*:.*"))
         }
 
-        relocate("org.bstats", "me.bounser.bstats")
-        relocate("net.wesjd.anvilgui", "me.bounser.anvilgui")
-        relocate("de.tr7zw.changeme.nbtapi", "me.bounser.nbtapi")
+        relocate("org.bstats", "com.artemis.market.libs.bstats")
+        relocate("net.wesjd.anvilgui", "com.artemis.market.libs.anvilgui")
+        relocate("de.tr7zw.changeme.nbtapi", "com.artemis.market.libs.nbtapi")
     }
 
     test {

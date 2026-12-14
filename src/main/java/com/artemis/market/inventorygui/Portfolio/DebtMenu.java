@@ -1,0 +1,286 @@
+package com.artemis.market.inventorygui.Portfolio;
+
+import com.artemis.market.economy.EconomyEngine;
+import com.artemis.market.ArtemisMarket;
+import com.artemis.market.config.Config;
+import com.artemis.market.config.lang.Lang;
+import com.artemis.market.config.lang.Message;
+import com.artemis.market.formatter.Formatter;
+import com.artemis.market.formatter.Style;
+import com.artemis.market.inventorygui.MarketMenuManager;
+import com.artemis.market.inventorygui.MenuPage;
+import com.artemis.market.managers.DebtManager;
+import com.artemis.market.managers.currencies.CurrenciesManager;
+import com.artemis.market.managers.currencies.Currency;
+import com.artemis.market.portfolio.PortfoliosManager;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.metadata.FixedMetadataValue;
+
+import java.time.Duration;
+import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+public class DebtMenu implements MenuPage {
+
+    private Inventory gui;
+
+    private final Player player;
+
+    public DebtMenu(Player player) {
+        this.player = player;
+
+        open();
+    }
+
+    @Override
+    public void open() {
+
+        Config config = Config.getInstance();
+
+        Component title = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_TITLE));
+
+        gui = Bukkit.createInventory(null, config.getDebtSize(), LegacyComponentSerializer.legacySection().serialize(title));
+
+        // Back button
+
+        if (config.getDebtBackEnabled()) {
+            Component backComponent = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_BACK_NAME));
+
+            gui.setItem(
+                    config.getDebtBackSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtBackMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(backComponent)
+                    ));
+        }
+
+        // Fillers
+
+        Component fillerComponent = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.GUI_FILLERS_NAME));
+
+        ItemStack filler = MarketMenuManager.getInstance().generateItemStack(
+                config.getDebtFillersMaterial(),
+                LegacyComponentSerializer.legacySection().serialize(fillerComponent)
+        );
+
+        for (int i : config.getDebtFillersSlots())
+            gui.setItem(i, filler);
+
+        // Explanation
+        if (config.getDebtExpEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_EXP_NAME));
+
+            List<String> lore = new ArrayList<>();
+            for (String line : Lang.get().message(Message.PORTFOLIO_DEBT_EXP_LORE).split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtExpSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtExpMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        update();
+
+        player.openInventory(gui);
+        player.setMetadata("ArtemisMarketMenu", new FixedMetadataValue(ArtemisMarket.getInstance(), "debt"));
+
+    }
+
+    @Override
+    public void close() {
+
+    }
+
+    @Override
+    public void update() {
+
+        UUID uuid = player.getUniqueId();
+
+        Config config = Config.getInstance();
+
+        double currentDebt = DebtManager.getInstance().getDebtOfPlayer(uuid);
+        double value = PortfoliosManager.getInstance().getPortfolio(uuid).getInventoryValue();
+        double maxLoan = DebtManager.getInstance().getMaximumLoan(uuid);
+        Currency currency = CurrenciesManager.getInstance().getDefaultCurrency();
+
+        // Info
+        if (config.getDebtInfoEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_INFO_NAME));
+
+            List<String> lore = new ArrayList<>();
+
+            LocalTime nextInterestPayment = Config.getInstance().getInterestPaymentHour();
+
+            Duration duration = Duration.between(LocalTime.now(), nextInterestPayment);
+
+            if (duration.isNegative()) {
+                duration = duration.plusDays(1);
+            }
+
+            long hoursLeft = duration.toHours();
+            long minutesLeft = duration.toMinutes() % 60;
+
+            StringBuilder timeLeft = new StringBuilder();
+
+            if (hoursLeft > 0) {
+                timeLeft.append(hoursLeft).append(" hour");
+                if (hoursLeft > 1) {
+                    timeLeft.append("s");
+                }
+                timeLeft.append(", ");
+            }
+
+            if (minutesLeft > 0) {
+                timeLeft.append(minutesLeft).append(" min");
+                if (minutesLeft > 1) {
+                    timeLeft.append("s");
+                }
+            }
+
+            double interest = 0;
+
+            if (currentDebt != 0) {
+                interest = Math.max(currentDebt * EconomyEngine.loanDailyRate(), config.getLoansMinimumInterest());
+            }
+
+            String infoLore = Lang.get().message(Message.PORTFOLIO_DEBT_INFO_LORE)
+                    .replace("[CURR-DEBT]", Formatter.format(currency, currentDebt, Style.ROUND_BASIC))
+                    .replace("[CURR-PER]", String.valueOf(Formatter.roundToDecimals((currentDebt/value) * 100, 2)))
+                    .replace("[MAX]", Formatter.format(currency, maxLoan, Style.ROUND_BASIC))
+                    .replace("[MAX-PER]", String.valueOf(Formatter.roundToDecimals((maxLoan/value) * 100, 2)))
+                    .replace("[TIME]", timeLeft.toString())
+                    .replace("[INTEREST]", Formatter.format(currency, interest, Style.ROUND_BASIC))
+                    .replace("[LIFETIME]", Formatter.format(currency, DebtManager.getInstance().getLifeTimeInterests(uuid), Style.ROUND_BASIC));
+
+            for (String line : infoLore.split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtInfoSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtInfoMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        // Repay everything
+        if (config.getDebtRepayAllEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_REPAY_EVERYTHING_NAME));
+
+            List<String> lore = new ArrayList<>();
+            String repayAllLore = Lang.get().message(Message.PORTFOLIO_DEBT_REPAY_EVERYTHING_LORE)
+                    .replace("[AMOUNT]", Formatter.format(currency, currentDebt, Style.ROUND_BASIC));
+
+            for (String line : repayAllLore.split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtRepayAllSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtRepayAllMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        // Repay custom
+        if (config.getDebtRepayEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_REPAY_NAME));
+
+            List<String> lore = new ArrayList<>();
+            String repayCustom = Lang.get().message(Message.PORTFOLIO_DEBT_REPAY_LORE)
+                    .replace("[DEBT]", Formatter.format(currency, currentDebt, Style.ROUND_BASIC));
+
+            for (String line : repayCustom.split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtRepaySlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtRepayMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        // Get max loan
+        if (config.getDebtMaxLoanEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_TAKE_ALL_NAME));
+
+            double amount = (maxLoan * 0.9) - currentDebt;
+            if (amount < 0) amount = 0;
+
+            List<String> lore = new ArrayList<>();
+            String getMaxLoan = Lang.get().message(Message.PORTFOLIO_DEBT_TAKE_ALL_LORE)
+                    .replace("[AMOUNT]", Formatter.format(currency, amount, Style.ROUND_BASIC))
+                    .replace("[INTEREST]", String.valueOf(Formatter.roundToDecimals(EconomyEngine.loanDailyRate()*100, 2)));
+
+            for (String line : getMaxLoan.split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtMaxLoanSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtMaxLoanMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        // Get custom loan
+        if (config.getDebtCustomEnabled()) {
+
+            Component information = MiniMessage.miniMessage().deserialize(Lang.get().message(Message.PORTFOLIO_DEBT_CUSTOM_NAME));
+
+            List<String> lore = new ArrayList<>();
+            String customString = Lang.get().message(Message.PORTFOLIO_DEBT_CUSTOM_LORE)
+                    .replace("[INTEREST]", String.valueOf(Formatter.roundToDecimals(EconomyEngine.loanDailyRate()*100, 2)))
+                    .replace("[ADDITIONAL]", Formatter.format(currency, maxLoan-currentDebt, Style.ROUND_BASIC));
+
+            for (String line : customString.split("\\n")) {
+                Component loreComponent = MiniMessage.miniMessage().deserialize(line);
+                lore.add(LegacyComponentSerializer.legacySection().serialize(loreComponent));
+            }
+
+            gui.setItem(
+                    config.getDebtCustomSlot(),
+                    MarketMenuManager.getInstance().generateItemStack(
+                            config.getDebtCustomMaterial(),
+                            LegacyComponentSerializer.legacySection().serialize(information),
+                            lore
+                    ));
+        }
+
+        player.openInventory(gui);
+        player.setMetadata("ArtemisMarketMenu", new FixedMetadataValue(ArtemisMarket.getInstance(), "debt"));
+        MarketMenuManager.getInstance().setMenuOfPlayer(player, this);
+    }
+}

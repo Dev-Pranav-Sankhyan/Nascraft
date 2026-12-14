@@ -31,12 +31,12 @@ jobs:
       - name: Locate JAR
         id: jar
         run: |
-          jar=$(ls build/libs/Nascraft-*.jar | grep -v -- '-plain' | head -n 1)
+          jar=$(ls build/libs/ArtemisMarket-*.jar | grep -v -- '-plain' | head -n 1)
           echo "path=$jar" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Nascraft
+          name: ArtemisMarket
           path: ${{ steps.jar.outputs.path }}
 
       # Only the default branch updates the rolling pre-release, so

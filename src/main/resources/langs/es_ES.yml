@@ -1,5 +1,5 @@
 # Artemis Market es_ES - ${project.version}
-# by @Bounser
+# Artemis Market
 #
 # ─────────────────────────────────────────────────────────
 # Paleta de colores:
@@ -46,7 +46,7 @@ no_permission: "<color:#f87171>✘ Permiso requerido.</color>"
 click_to_confirm: "\n<color:#fbbf24>[ <b>Clic aquí para confirmar</b> ]</color>\n"
 list_segment: "\n<color:#9ca3af>> <color:#4ade80>[NAME] x [AMOUNT] = [WORTH]</color></color>"
 
-# nsellall
+# asellall
 sellall_everything_error: "<color:#f87171>✘ ¡No tienes nada que vender!</color>"
 sellall: "<color:#38bdf8>Has vendido <b>[AMOUNT]</b> x <b>[NAME]</b> por </color><color:#4ade80>[WORTH]</color>"
 sellall_error_without_item: "<color:#f87171>✘ ¡No tienes nada de [NAME] para vender!</color>"
@@ -54,7 +54,7 @@ sellall_error_wrong_material: "<color:#f87171>✘ Material no reconocido. Usa: /
 sellall_estimated_value: "<color:#9ca3af>Valor estimado:</color> <color:#4ade80>[WORTH]</color>"
 sellall_total: "<color:#38bdf8>Total vendido:</color> <color:#4ade80>[WORTH]</color>"
 
-# nsell
+# asell
 sell_title: "          <b><gradient:#b06bff:#ff5dcc>Menú de venta</gradient></b>"
 sell_close: "<b><color:#f87171>CERRAR</color></b>"
 sell_button_name: "<b><color:#fbbf24>VENDER</color></b>"

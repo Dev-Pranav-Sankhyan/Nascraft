@@ -154,25 +154,25 @@ commands:
     alias: 'p'
   link:
     enabled: true
-    alias: 'nlink'
+    alias: 'alink'
   discord:
     enabled: true
     alias: 'dis'
   alerts:
     enabled: true
-    alias: 'nalerts'
+    alias: 'aalerts'
   setalerts:
     enabled: true
-    alias: 'nsetalert'
+    alias: 'asetalert'
   givesellwand:
     enabled: true
     alias: 'givesw'
   sellall:
     enabled: true
-    alias: 'nsellall'
+    alias: 'asellall'
   sellhand:
     enabled: true
-    alias: 'nsellhand'
+    alias: 'asellhand'
   # Economy overview (/economy). Admin subcommands need artemismarket.economy.admin.
   # The engine itself is configured in economy.yml.
   economy:

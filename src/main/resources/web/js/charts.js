@@ -1,5 +1,5 @@
 import { h, s, mount } from './dom.js';
-import { t } from './i18n.js';
+import { t, signedPctPoints } from './i18n.js';
 
 const PAD = { top: 12, right: 12, bottom: 26, left: 56 };
 
@@ -69,7 +69,7 @@ function tooltip(container) {
     el: tip,
     show(x, y, head, rows) {
       mount(tip, h('div', { class: 'tip-head' }, head),
-        rows.map(r => h('div', { class: 'tip-row' },
+        rows.map(r => h('div', { class: `tip-row${r.cls ? ` ${r.cls}` : ''}` },
           h('span', { class: 'key key-line', style: { '--c': r.color } }),
           h('strong', null, r.value), h('span', { class: 'tip-name' }, r.name))));
       tip.hidden = false;
@@ -257,9 +257,186 @@ export function columnChart(opts) {
   return f.figure;
 }
 
+export function candlestickChart(opts) {
+  const { candles = [], height = 340 } = opts;
+  const yf = opts.y || (v => String(v));
+  const xf = opts.xLabel || (v => String(v));
+  const vf = opts.volumeFormat || (v => String(v));
+
+  const f = frame({
+    title: opts.title,
+    note: opts.note,
+    legend: [
+      { name: t('chart.bullish'), color: 'var(--up)', shape: 'rect' },
+      { name: t('chart.bearish'), color: 'var(--down)', shape: 'rect' },
+    ],
+    onTable: host => table(
+      host,
+      [t('chart.time'), t('chart.open'), t('chart.high'), t('chart.low'), t('chart.close'), t('chart.volume')],
+      candles.map(([ts, o, hi, lo, c, vol]) => [xf(ts), yf(o), yf(hi), yf(lo), yf(c), vf(vol)]).reverse(),
+    ),
+  });
+  f.plot.style.position = 'relative';
+  if (!candles.length) {
+    mount(f.plot, h('p', { class: 'empty' }, opts.empty || t('chart.empty')));
+    return f.figure;
+  }
+
+  const ohlcBar = h('div', { class: 'ohlc-bar', 'aria-live': 'polite' });
+  const svgHost = h('div', { style: 'position:relative' });
+  const tip = tooltip(svgHost);
+
+  const renderBar = candle => {
+    const [ts, o, hi, lo, c, vol] = candle;
+    const chgPct = o > 0 ? ((c - o) / o) * 100 : 0;
+    const cls = c >= o ? 'up' : 'down';
+    mount(ohlcBar,
+      h('span', { class: 'ohlc-time' }, xf(ts)),
+      h('span', { class: 'ohlc-pair' }, t('chart.open'), h('strong', null, yf(o))),
+      h('span', { class: 'ohlc-pair' }, t('chart.high'), h('strong', null, yf(hi))),
+      h('span', { class: 'ohlc-pair' }, t('chart.low'), h('strong', null, yf(lo))),
+      h('span', { class: `ohlc-pair ${cls}` }, t('chart.close'), h('strong', null, yf(c))),
+      h('span', { class: `ohlc-pair ${cls}` }, t('chart.change'), h('strong', null, signedPctPoints(chgPct, 2))),
+      h('span', { class: 'ohlc-pair' }, t('chart.volume'), h('strong', null, vf(vol))));
+  };
+  renderBar(candles[candles.length - 1]);
+  mount(f.plot, ohlcBar, svgHost);
+
+  onResize(f.plot, width => {
+    const H = height, W = width;
+    const iw = W - PAD.left - PAD.right;
+    const ih = H - PAD.top - PAD.bottom;
+    const gap = 10;
+    const volH = Math.max(36, Math.round(ih * 0.22));
+    const priceH = Math.max(90, ih - volH - gap);
+    const volTop = PAD.top + priceH + gap;
+
+    let lo = Infinity, hi = -Infinity, maxVol = 0;
+    for (const [, , hVal, lVal, , vVal] of candles) {
+      if (lVal < lo) lo = lVal;
+      if (hVal > hi) hi = hVal;
+      if (vVal > maxVol) maxVol = vVal;
+    }
+    const ticks = niceTicks(lo, hi, 5);
+    const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const Y = v => PAD.top + priceH - ((v - y0) / (y1 - y0 || 1)) * priceH;
+    const slotW = iw / candles.length;
+    const bw = Math.max(2, Math.min(18, Math.floor(slotW * 0.68)));
+    const cxAt = i => PAD.left + (i + 0.5) * slotW;
+
+    const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', tabindex: '0', 'aria-label': opts.title });
+    const grid = s('g', { class: 'grid' });
+    for (const tv of ticks) {
+      const py = Y(tv);
+      if (py < PAD.top - 2 || py > PAD.top + priceH + 2) continue;
+      grid.append(s('line', { x1: PAD.left, x2: W - PAD.right, y1: py, y2: py }));
+      grid.append(s('text', { x: PAD.left - 8, y: py, 'text-anchor': 'end', 'dominant-baseline': 'middle', class: 'tick' }, yf(tv)));
+    }
+    const xticks = Math.max(2, Math.min(6, Math.floor(iw / 110)));
+    for (let k = 0; k <= xticks; k++) {
+      const idxTick = Math.min(candles.length - 1, Math.round((k / xticks) * (candles.length - 1)));
+      grid.append(s('text', {
+        x: cxAt(idxTick), y: H - 6,
+        'text-anchor': k === 0 ? 'start' : k === xticks ? 'end' : 'middle',
+        class: 'tick',
+      }, xf(candles[idxTick][0])));
+    }
+    svg.append(grid);
+
+    // Volume sub-panel separator & axis label
+    svg.append(s('line', { class: 'vol-sep', x1: PAD.left, x2: W - PAD.right, y1: volTop - 2, y2: volTop - 2 }));
+    svg.append(s('text', { x: PAD.left - 8, y: volTop + 6, 'text-anchor': 'end', 'dominant-baseline': 'hanging', class: 'vol-label' },
+      maxVol > 0 ? vf(maxVol) : t('chart.volume')));
+
+    // Hover band & candles
+    const hoverBand = s('rect', { class: 'candle-hover', y: PAD.top, height: priceH + gap + volH, width: slotW, visibility: 'hidden' });
+    svg.append(hoverBand);
+
+    candles.forEach(([ts, o, hVal, lVal, c, vol], i) => {
+      const cx = cxAt(i);
+      const cls = c >= o ? 'candle-up' : 'candle-down';
+      const yTop = Y(Math.max(o, c));
+      const yBot = Y(Math.min(o, c));
+      const bodyH = Math.max(1.5, yBot - yTop);
+      svg.append(s('line', { class: `candle-wick ${cls}`, x1: cx, x2: cx, y1: Y(hVal), y2: Y(lVal) }));
+      svg.append(s('rect', { class: cls, x: cx - bw / 2, y: yTop, width: bw, height: bodyH, rx: 1 }));
+      if (maxVol > 0 && vol > 0) {
+        const vh = Math.max(1.5, (vol / maxVol) * volH);
+        svg.append(s('rect', { class: `candle-vol ${cls}`, x: cx - bw / 2, y: volTop + volH - vh, width: bw, height: vh, rx: 1 }));
+      }
+    });
+
+    // Latest price dashed guide
+    const last = candles[candles.length - 1];
+    const lastUp = last[4] >= last[1];
+    const lastY = Y(last[4]);
+    svg.append(s('line', { class: `last-line ${lastUp ? 'candle-up' : 'candle-down'}`, x1: PAD.left, x2: W - PAD.right, y1: lastY, y2: lastY }));
+    svg.append(s('text', { class: `end-label ${lastUp ? 'up' : 'down'}`, x: W - PAD.right - 4, y: lastY - 6, 'text-anchor': 'end' }, yf(last[4])));
+
+    const crossV = s('line', { class: 'cross', y1: PAD.top, y2: volTop + volH, visibility: 'hidden' });
+    const crossH = s('line', { class: 'cross-h', x1: PAD.left, x2: W - PAD.right, visibility: 'hidden' });
+    svg.append(crossV, crossH);
+
+    let idx = -1;
+    const showAt = i => {
+      idx = Math.max(0, Math.min(candles.length - 1, i));
+      const candle = candles[idx];
+      const [ts, o, hVal, lVal, c, vol] = candle;
+      const cx = cxAt(idx);
+      const cy = Y(c);
+      const up = c >= o;
+      const color = up ? 'var(--up)' : 'var(--down)';
+      const chgPct = o > 0 ? ((c - o) / o) * 100 : 0;
+
+      hoverBand.setAttribute('x', PAD.left + idx * slotW);
+      hoverBand.setAttribute('visibility', 'visible');
+      crossV.setAttribute('x1', cx); crossV.setAttribute('x2', cx); crossV.setAttribute('visibility', 'visible');
+      crossH.setAttribute('y1', cy); crossH.setAttribute('y2', cy); crossH.setAttribute('visibility', 'visible');
+
+      renderBar(candle);
+      const rows = [
+        { name: t('chart.open'), color, value: yf(o) },
+        { name: t('chart.high'), color, value: yf(hVal) },
+        { name: t('chart.low'), color, value: yf(lVal) },
+        { name: t('chart.close'), color, value: yf(c), cls: up ? 'up' : 'down' },
+        { name: t('chart.change'), color, value: signedPctPoints(chgPct, 2), cls: up ? 'up' : 'down' },
+      ];
+      if (maxVol > 0 || vol > 0) rows.push({ name: t('chart.volume'), color: 'var(--muted)', value: vf(vol) });
+      tip.show(cx, PAD.top, xf(ts), rows);
+    };
+
+    const hide = () => {
+      hoverBand.setAttribute('visibility', 'hidden');
+      crossV.setAttribute('visibility', 'hidden');
+      crossH.setAttribute('visibility', 'hidden');
+      tip.hide();
+      renderBar(candles[candles.length - 1]);
+    };
+
+    svg.addEventListener('pointermove', e => {
+      const r = svg.getBoundingClientRect();
+      const px = ((e.clientX - r.left) / r.width) * W;
+      const i = Math.floor((px - PAD.left) / slotW);
+      showAt(i);
+    });
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        showAt((idx < 0 ? candles.length - 1 : idx) + (e.key === 'ArrowLeft' ? -1 : 1));
+      } else if (e.key === 'Home') { e.preventDefault(); showAt(0); }
+      else if (e.key === 'End') { e.preventDefault(); showAt(candles.length - 1); }
+    });
+    mount(svgHost, svg, tip.el);
+  });
+  return f.figure;
+}
+
 export function sparkline(values, { width = 64, height = 18, className = 'spark' } = {}) {
   const v = values.filter(x => x != null && isFinite(x));
-  const svg = s('svg', { class: className, viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true', preserveAspectRatio: 'none' });
+  const dir = v.length >= 2 ? (v[v.length - 1] > v[0] ? ' spark-up' : v[v.length - 1] < v[0] ? ' spark-down' : '') : '';
+  const svg = s('svg', { class: `${className}${dir}`, viewBox: `0 0 ${width} ${height}`, width, height, 'aria-hidden': 'true', preserveAspectRatio: 'none' });
   if (v.length < 2) return svg;
   let lo = Math.min(...v), hi = Math.max(...v);
   if (hi === lo) { hi += 1; lo -= 1; }
@@ -271,6 +448,8 @@ export function sparkline(values, { width = 64, height = 18, className = 'spark'
 }
 
 export function updateSparkline(svg, values) {
-  const fresh = sparkline(values, { width: +svg.getAttribute('width'), height: +svg.getAttribute('height'), className: svg.getAttribute('class') });
+  const baseClass = (svg.getAttribute('class') || 'spark').replace(/\bspark-(up|down)\b/g, '').trim();
+  const fresh = sparkline(values, { width: +svg.getAttribute('width'), height: +svg.getAttribute('height'), className: baseClass });
+  svg.setAttribute('class', fresh.getAttribute('class'));
   svg.replaceChildren(...fresh.childNodes);
 }

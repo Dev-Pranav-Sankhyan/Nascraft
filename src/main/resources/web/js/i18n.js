@@ -17,7 +17,7 @@ export function languageName(code) {
 
 export function pickLanguage(available, def) {
   let saved = null;
-  try { saved = localStorage.getItem('nc.lang'); } catch {  }
+  try { saved = localStorage.getItem('am.lang') || localStorage.getItem('nc.lang'); } catch {  }
   if (saved && available.includes(saved)) return saved;
   for (const pref of navigator.languages || [navigator.language]) {
     const p = pref.replace('-', '_');
@@ -37,7 +37,7 @@ export async function loadLanguage(lang) {
   locale = BCP47[lang] || lang.replace('_', '-');
   nf.clear();
   document.documentElement.lang = locale;
-  try { localStorage.setItem('nc.lang', lang); } catch {  }
+  try { localStorage.setItem('am.lang', lang); } catch {  }
 }
 
 export function setCurrency(c) { if (c && c.format) currency = c; }

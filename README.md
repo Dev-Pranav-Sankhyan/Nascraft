@@ -20,8 +20,8 @@ Based on [Nascraft](https://github.com/Earth1283/Nascraft) by bounser.
 | `/portfolio` | `/p` | `artemismarket.portfolio` | View your portfolio |
 | `/economy` | `/eco` | `artemismarket.economy` | View the server economy overview (`artemismarket.economy.admin` for admin subcommands) |
 | `/webcode` | — | `artemismarket.web` | Get a one-time login code for the web dashboard |
-| `/sellhand` | `/nsellhand` | `artemismarket.sellhand` | Sell the item in your hand |
-| `/sellall` | `/nsellall` | `artemismarket.sellall` | Sell all matching items |
+| `/sellhand` | `/asellhand` | `artemismarket.sellhand` | Sell the item in your hand |
+| `/sellall` | `/asellall` | `artemismarket.sellall` | Sell all matching items |
 | `/sellmenu` | `/sell` | `artemismarket.sellmenu` | Open the sell inventory menu |
 
 ## Build

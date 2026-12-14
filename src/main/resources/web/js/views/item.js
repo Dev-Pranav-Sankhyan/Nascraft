@@ -1,18 +1,42 @@
 import { h, mount } from '../dom.js';
 import { t, money, num, int, pct, dateTime } from '../i18n.js';
-import { lineChart } from '../charts.js';
+import { lineChart, candlestickChart } from '../charts.js';
 import * as api from '../api.js';
 import { errorText, loadMarket } from '../app.js';
 import { icon, change, segmented } from './common.js';
 
 const SPANS = ['hour', 'day', 'month', 'year', 'all'];
-const SERIES = 'var(--series-1)';
+const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'];
+
+function intervalSpanKey(iv) {
+  if (iv === '1m' || iv === '5m' || iv === '15m') return 'hour';
+  if (iv === '1h' || iv === '4h') return 'month';
+  return 'all';
+}
+
+function lineColor(values) {
+  const valid = (values || []).filter(v => v != null && isFinite(v));
+  if (valid.length < 2) return 'var(--up)';
+  return valid[valid.length - 1] >= valid[0] ? 'var(--up)' : 'var(--down)';
+}
+
+function savedInterval() {
+  try {
+    const v = localStorage.getItem('am.interval');
+    if (INTERVALS.includes(v)) return v;
+  } catch { }
+  return '1m';
+}
 
 export async function render(root, ctx) {
   const { state, route } = ctx;
   const id = route.id;
   const [item] = await Promise.all([api.get(`/api/item/${encodeURIComponent(id)}`), loadMarket().catch(() => null)]);
+  const pro = state.mode === 'pro';
   let span = 'hour';
+  let interval = savedInterval();
+  let chartType = pro ? 'candle' : 'line';
+  let lastHist = null;
 
   const priceEl = h('span', { class: 'hero-figure' }, money(item.price));
   const changeEl = h('span', { class: 'hero-change' }, change(item.ch1h, 2), ' ', h('span', { class: 'muted' }, t('item.pastHour')));
@@ -20,23 +44,59 @@ export async function render(root, ctx) {
   const sellEl = h('dd', null, money(item.sell));
 
   const chartHost = h('div', { class: 'chart-host' });
-  const spanPicker = segmented(t('item.span'), SPANS.map(s => ({ value: s, label: t(`span.${s}`) })), span, v => { span = v; loadChart(); });
+  const rangePicker = pro
+    ? segmented(t('chart.interval'), INTERVALS.map(iv => ({ value: iv, label: iv })), interval, v => {
+        interval = v;
+        try { localStorage.setItem('am.interval', v); } catch { }
+        loadChart();
+      })
+    : segmented(t('item.span'), SPANS.map(s => ({ value: s, label: t(`span.${s}`) })), span, v => { span = v; loadChart(); });
+  const typePicker = pro
+    ? segmented(t('chart.type'), [
+        { value: 'candle', label: t('chart.candlestick') },
+        { value: 'line', label: t('chart.line') },
+      ], chartType, v => {
+        chartType = v;
+        if (lastHist) drawChart(lastHist); else loadChart();
+      })
+    : null;
+
+  function drawChart(hist) {
+    const xFmtKey = pro ? intervalSpanKey(interval) : span;
+    const note = pro ? t(`interval.${interval}`) : t(`span.note.${span}`);
+    if (pro && chartType === 'candle') {
+      mount(chartHost, candlestickChart({
+        title: t('item.priceHistory'),
+        note,
+        candles: hist.candles || [],
+        y: v => money(v),
+        xLabel: v => dateTime(v, xFmtKey),
+        volumeFormat: v => int(v),
+        height: 340,
+        empty: t('item.noHistory'),
+      }));
+      return;
+    }
+    mount(chartHost, lineChart({
+      title: t('item.priceHistory'),
+      note,
+      x: hist.t,
+      series: [{ name: t('item.price'), values: hist.p, color: lineColor(hist.p) }],
+      y: v => money(v),
+      xLabel: v => dateTime(v, xFmtKey),
+      area: true,
+      height: pro ? 300 : 260,
+      empty: t('item.noHistory'),
+    }));
+  }
 
   async function loadChart() {
     chartHost.classList.add('refetching');
     try {
-      const hist = await api.get(`/api/item/${encodeURIComponent(id)}/history?span=${span}`);
-      mount(chartHost, lineChart({
-        title: t('item.priceHistory'),
-        note: t(`span.note.${span}`),
-        x: hist.t,
-        series: [{ name: t('item.price'), values: hist.p, color: SERIES }],
-        y: v => money(v),
-        xLabel: v => dateTime(v, span),
-        area: true,
-        height: 260,
-        empty: t('item.noHistory'),
-      }));
+      const q = pro ? `interval=${encodeURIComponent(interval)}` : `span=${encodeURIComponent(span)}`;
+      const hist = await api.get(`/api/item/${encodeURIComponent(id)}/history?${q}`);
+      lastHist = hist;
+      drawChart(hist);
     } catch (e) {
       mount(chartHost, h('p', { class: 'empty' }, errorText(e)));
     } finally {
@@ -95,7 +155,7 @@ export async function render(root, ctx) {
             h('p', { class: 'muted' }, item.catName || ''),
             h('h1', null, item.name),
             h('p', { class: 'hero' }, priceEl, changeEl))),
-        h('div', { class: 'filters' }, spanPicker),
+        h('div', { class: 'filters' }, rangePicker, typePicker),
         chartHost,
         stats,
         related),

@@ -1,6 +1,6 @@
 name: ArtemisMarket
 version: '${version}'
-main: me.bounser.nascraft.Nascraft
+main: com.artemis.market.ArtemisMarket
 api-version: '1.21'
 folia-supported: true
 softdepend: [ ArtemisEconomy, ArtemisNations, Vault, PlaceholderAPI, AdvancedGUI, DiscordSRV ]
