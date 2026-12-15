@@ -1,35 +1,22 @@
 package com.artemis.market.market.unit.plot;
 
-import com.artemis.market.formatter.RoundUtils;
 import com.artemis.market.market.unit.Item;
 
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.Collections;
-import java.util.ConcurrentModificationException;
 import java.util.List;
 
 public class PlotData {
 
-    private int[] x;
-    private int[] y;
+    private final List<Double> values;
 
-    private final Item item;
-
-    public PlotData(Item item) { this.item = item; }
+    public PlotData(Item item) {
+        values = item.getPrice().getValuesPastHour();
+    }
 
     public int[] getYPositions(int size, int offset, boolean polygon, boolean precise) {
-
-        List<Double> values = item.getPrice().getValuesPastHour();
-
-        if (!precise) {
-            try {
-                //values.replaceAll(RoundUtils::round);
-            } catch (ConcurrentModificationException e) {
-                return new int[]{1};
-            }
-        }
-
+        int[] y;
         // Y points
         if(polygon) {
             y = new int[values.size()+2];
@@ -57,9 +44,9 @@ public class PlotData {
 
     public int[] getXPositions(int size, int offset, boolean polygon) {
 
-        List<Double> values = item.getPrice().getValuesPastHour();
 
         float z = (float) size /(values.size()-1);
+        int[] x;
 
         if(polygon) {
             x = new int[values.size()+2];
@@ -80,18 +67,16 @@ public class PlotData {
         return x;
     }
 
-    public int getNPoints(boolean polygon) { return polygon ? item.getPrice().getValuesPastHour().size() + 2 : item.getPrice().getValuesPastHour().size(); }
+    public int getNPoints(boolean polygon) { return polygon ? values.size() + 2 : values.size(); }
 
     public boolean isGoingUp() {
 
-        List<Double> values = item.getPrice().getValuesPastHour();
 
         return values.get(0) < values.get(values.size()-1);
     }
 
     public String getChange() {
 
-        List<Double> values = item.getPrice().getValuesPastHour();
         NumberFormat formatter = new DecimalFormat("#0.0");
 
         return formatter.format((-100 + values.get(values.size()-1)*100/values.get(0))) + "%";
@@ -101,23 +86,23 @@ public class PlotData {
 
         float z = (float) size /(points-1);
 
-        Double min = Collections.min(item.getPrice().getValuesPastHour());
+        Double min = Collections.min(values);
 
-        return new double[]{min, z*item.getPrice().getValuesPastHour().lastIndexOf(min)};
+        return new double[]{min, z*values.lastIndexOf(min)};
     }
 
     public double[] getHighestValue(int size, int points) {
 
         float z = (float) size /(points-1);
 
-        double max = Collections.max(item.getPrice().getValuesPastHour());
+        double max = Collections.max(values);
 
-        return new double[]{max, z*item.getPrice().getValuesPastHour().lastIndexOf(max)};
+        return new double[]{max, z*values.lastIndexOf(max)};
     }
 
     public int[] getExtremePositions(int offset, int size) {
 
-        if (Collections.min(item.getPrice().getValuesPastHour()) == Collections.max(item.getPrice().getValuesPastHour()))
+        if (Collections.min(values) == Collections.max(values))
             return new int[]{0, 0};
 
         int graphArea = (int) Math.round(size*0.9);

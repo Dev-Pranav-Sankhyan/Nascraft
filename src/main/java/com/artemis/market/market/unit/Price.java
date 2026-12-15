@@ -47,7 +47,7 @@ public class Price {
     private final List<Double> dayHigh = new ArrayList<>();
     private final List<Double> dayLow = new ArrayList<>();
 
-    private List<Double> hourValues;
+    private volatile List<Double> hourValues;
 
     private final float taxBuy;
     private final float taxSell;
@@ -369,14 +369,15 @@ public class Price {
         hourHigh = value;
     }
 
-    public void initializeHourValues(double value) {
+    public synchronized void initializeHourValues(double value) {
         if (hourValues == null)
-            hourValues = new ArrayList<>(Collections.nCopies(60, value));
+            hourValues = Collections.nCopies(60, value);
     }
 
-    public void addValueToShortTermStorage() {
-        hourValues.remove(0);
-        hourValues.add(value);
+    public synchronized void addValueToShortTermStorage() {
+        var next = new ArrayList<>(hourValues.subList(1, hourValues.size()));
+        next.add(value);
+        hourValues = List.copyOf(next);
     }
 
     public float getValueChangeLastHour() {
