@@ -16,19 +16,25 @@ public class TransactionCompletedEvent extends Event {
     private final Item item;
     private final float amount;
     private final double price;
+    private final double tax;
     private final Action action;
 
     public TransactionCompletedEvent(Player player, Item item, float amount, Action action, double price) {
-        this(player != null ? player.getUniqueId() : null, player, item, amount, action, price);
+        this(player != null ? player.getUniqueId() : null, player, item, amount, action, price, 0.0);
     }
 
     public TransactionCompletedEvent(UUID playerUuid, Player player, Item item, float amount, Action action, double price) {
+        this(playerUuid, player, item, amount, action, price, 0.0);
+    }
+
+    public TransactionCompletedEvent(UUID playerUuid, Player player, Item item, float amount, Action action, double price, double tax) {
         this.playerUuid = playerUuid != null ? playerUuid : (player != null ? player.getUniqueId() : null);
         this.player = player;
         this.item = item;
         this.amount = amount;
         this.action = action;
         this.price = price;
+        this.tax = tax;
     }
 
     @Override
@@ -61,5 +67,7 @@ public class TransactionCompletedEvent extends Event {
     }
 
     public double getPrice() { return price; }
+
+    public double getTax() { return tax; }
 
 }

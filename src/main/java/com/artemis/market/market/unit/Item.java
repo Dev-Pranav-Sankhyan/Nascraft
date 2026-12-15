@@ -218,17 +218,18 @@ public class Item {
 
         if (player != null && feedback) Lang.get().message(player, Message.BUY_MESSAGE, Formatter.format(currency, worth, Style.ROUND_BASIC), String.valueOf(amount), taggedAlias);
 
+        double tax = Math.max(0.0, price.getValue() * (price.getBuyTaxMultiplier() - 1) * amount * multiplier);
         if (!limitReached) {
             if (parent != null)
                 parent.updateInternalValues(amount,
                         amount*price.getValue(),
                         -amount*multiplier,
-                        price.getValue()*(price.getBuyTaxMultiplier()-1)*amount*multiplier);
+                        tax);
             else
                 updateInternalValues(amount,
                         amount*price.getValue(),
                         -amount*multiplier,
-                        price.getValue()*(price.getBuyTaxMultiplier()-1)*amount*multiplier);
+                        tax);
         }
 
         EconomyEngine.recordTrade(this, true, worth, limitReached ? 0 : -amount*multiplier);
@@ -242,7 +243,7 @@ public class Item {
 
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth, tax);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -266,18 +267,19 @@ public class Item {
         if(!MarketManager.getInstance().getActive()) { Lang.get().message(player, Message.SHOP_CLOSED); return 0; }
 
         double worth = price.getProjectedCost(-amount*multiplier, price.getBuyTaxMultiplier());
+        double tax = Math.max(0.0, price.getValue() * (price.getBuyTaxMultiplier() - 1) * amount * multiplier);
 
         if (!limitReached) {
             if (parent != null)
                 parent.updateInternalValues(amount,
                         amount*price.getValue(),
                         -amount*multiplier,
-                        price.getValue()*(price.getBuyTaxMultiplier()-1)*amount*multiplier);
+                        tax);
             else
                 updateInternalValues(amount,
                         amount*price.getValue(),
                         -amount*multiplier,
-                        price.getValue()*(price.getBuyTaxMultiplier()-1)*amount*multiplier);
+                        tax);
         }
 
         EconomyEngine.recordTrade(this, true, worth, limitReached ? 0 : -amount*multiplier);
@@ -291,7 +293,7 @@ public class Item {
 
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.BUY, worth, tax);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -351,17 +353,18 @@ public class Item {
             return -1;
         }
 
+        double tax = Math.max(0.0, price.getValue() * (1 - price.getSellTaxMultiplier()) * amount * multiplier);
         if (!limitReached) {
             if (parent != null)
                 parent.updateInternalValues(amount,
                         amount*price.getValue(),
                         amount*multiplier,
-                        price.getValue()*(1-price.getSellTaxMultiplier())*amount*multiplier);
+                        tax);
             else
                 updateInternalValues(amount,
                         amount*price.getValue(),
                         amount*multiplier,
-                        price.getValue()*(1-price.getSellTaxMultiplier())*amount*multiplier);
+                        tax);
         }
 
         worth = RoundUtils.round(worth);
@@ -377,7 +380,7 @@ public class Item {
             DiscordLog.getInstance().sendTradeLog(trade);
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth, tax);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -407,18 +410,19 @@ public class Item {
         operationItemStack.setAmount(1);
 
         double worth = price.getProjectedCost(amount*multiplier, price.getSellTaxMultiplier());
+        double tax = Math.max(0.0, price.getValue() * (1 - price.getSellTaxMultiplier()) * amount * multiplier);
 
         if (!limitReached) {
             if (parent != null)
                 parent.updateInternalValues(amount,
                         amount*price.getValue(),
                         amount*multiplier,
-                        price.getValue()*(1-price.getSellTaxMultiplier())*amount*multiplier);
+                        tax);
             else
                 updateInternalValues(amount,
                         amount*price.getValue(),
                         amount*multiplier,
-                        price.getValue()*(1-price.getSellTaxMultiplier())*amount*multiplier);
+                        tax);
         }
 
         worth = RoundUtils.round(worth);
@@ -432,7 +436,7 @@ public class Item {
             DiscordLog.getInstance().sendTradeLog(trade);
         MarketManager.getInstance().addOperation();
 
-        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth);
+        TransactionCompletedEvent transactionEvent = new TransactionCompletedEvent(uuid, player, this, amount, Action.SELL, worth, tax);
         Bukkit.getPluginManager().callEvent(transactionEvent);
 
         return worth;
@@ -440,10 +444,10 @@ public class Item {
 
     public void applyExternalTrade(int amount, boolean buy, double worth, UUID uuid, boolean limitReached) {
         float stockChange = buy ? -amount * multiplier : amount * multiplier;
+        double tax = Math.max(0.0, buy
+                ? price.getValue() * (price.getBuyTaxMultiplier() - 1) * amount * multiplier
+                : price.getValue() * (1 - price.getSellTaxMultiplier()) * amount * multiplier);
         if (!limitReached) {
-            double tax = buy
-                    ? price.getValue() * (price.getBuyTaxMultiplier() - 1) * amount * multiplier
-                    : price.getValue() * (1 - price.getSellTaxMultiplier()) * amount * multiplier;
             Item target = parent != null ? parent : this;
             target.updateInternalValues(amount, amount * price.getValue(), stockChange, tax);
         }
@@ -457,7 +461,7 @@ public class Item {
         MarketManager.getInstance().addOperation();
 
         Bukkit.getPluginManager().callEvent(new TransactionCompletedEvent(uuid, Bukkit.getPlayer(uuid), this, amount,
-                buy ? Action.BUY : Action.SELL, worth));
+                buy ? Action.BUY : Action.SELL, worth, tax));
     }
 
     public List<Double> getValuesPastHour() {
